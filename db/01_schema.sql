@@ -1,9 +1,9 @@
--- CletaEats · Esquema (versión 2)
+-- CletaEats · Esquema (versión 3)
 -- MySQL 8.0+ (probado en MySQL 8.0 y compatible con HeatWave MySQL).
 -- Orden de ejecución: 01_schema.sql → 02_routines.sql → 03_seed.sql (se cargan con: cd backend && npm run db:setup)
 --
 -- Modelo:
---   account ─┬─ courier          (1:1, perfil del repartidor; comparte la llave primaria)
+--   account ─┬─ courier          (1:1, perfil de repartidor de una persona que también es cliente)
 --            ├─ restaurant       (1:1, dueño del restaurante)
 --            ├─ address          (1:N, direcciones guardadas del cliente)
 --            └─ client_order     (1:N, pedidos del cliente)
@@ -21,19 +21,21 @@ CREATE TABLE IF NOT EXISTS app_meta (
   meta_value VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO app_meta (meta_key, meta_value) VALUES ('schema_version', '2')
+INSERT INTO app_meta (meta_key, meta_value) VALUES ('schema_version', '3')
   ON DUPLICATE KEY UPDATE meta_value = meta_value;
 
 -- ─────────────────────────────────────────────────────────────
 -- Cuentas: un solo login para todos los roles
+-- Una persona (role client) pide comida y, si soporte aprueba su solicitud, también reparte
+-- con la misma cuenta, como en Uber. Restaurantes y soporte son cuentas aparte.
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS account (
   id            INT AUTO_INCREMENT PRIMARY KEY,
   email         VARCHAR(120) NOT NULL,
   password_hash VARCHAR(100) NOT NULL,
-  role          ENUM('client','courier','restaurant','admin') NOT NULL,
-  -- pending/rejected: solicitudes de repartidor; suspended: bloqueada por el admin
-  status        ENUM('active','pending','rejected','suspended') NOT NULL DEFAULT 'active',
+  role          ENUM('client','restaurant','admin') NOT NULL,
+  -- suspended: bloqueada por soporte (no puede entrar). La aprobación como repartidor va en courier.status.
+  status        ENUM('active','suspended') NOT NULL DEFAULT 'active',
   name          VARCHAR(100) NOT NULL,
   phone         VARCHAR(20)  NULL,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -44,10 +46,12 @@ CREATE TABLE IF NOT EXISTS account (
   KEY ix_account_role_status (role, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Perfil del repartidor. Su llave primaria es la misma de la cuenta.
--- availability (conectado/ocupado) es independiente de account.status (aprobado/suspendido).
+-- Perfil de repartidor de una cuenta de persona. Su llave primaria es la misma de la cuenta.
+-- status es la solicitud (pendiente, aprobada, rechazada, suspendida como repartidor): suspenderlo como
+-- repartidor no le impide seguir pidiendo comida. availability (conectado/ocupado) es aparte.
 CREATE TABLE IF NOT EXISTS courier (
   account_id     INT PRIMARY KEY,
+  status         ENUM('pending','active','rejected','suspended') NOT NULL DEFAULT 'pending',
   national_id    VARCHAR(20) NOT NULL,
   vehicle        ENUM('bicicleta','scooter','moto') NOT NULL DEFAULT 'bicicleta',
   availability   ENUM('offline','available','busy') NOT NULL DEFAULT 'offline',
@@ -55,8 +59,10 @@ CREATE TABLE IF NOT EXISTS courier (
   last_lng       DECIMAL(10,7) NULL,
   last_seen_at   TIMESTAMP NULL,
   warnings_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  applied_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   approved_at    TIMESTAMP NULL,
   UNIQUE KEY uq_courier_national_id (national_id),
+  KEY ix_courier_status (status),
   CONSTRAINT fk_courier_account FOREIGN KEY (account_id) REFERENCES account(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -1,5 +1,6 @@
 // Inicio del repartidor: conectarse, ver pedidos disponibles y hacer la entrega en curso.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Bike, CheckCircle2, Clock, MapPin, Navigation, PackageCheck, Store as StoreIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -18,11 +19,20 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { CallButton } from '../client/OrderDetail';
 
 function ApplicationStatus({ profile }: { profile: CourierProfile }) {
+  if (profile.status === 'suspended') {
+    return (
+      <div className="rounded-2xl bg-white p-6 ring-1 ring-line">
+        <Badge tone="danger">Suspendido</Badge>
+        <h1 className="mt-3 font-wide text-2xl font-extrabold">Tu perfil de repartidor está suspendido</h1>
+        <p className="mt-2 text-ink-2">Mientras soporte lo revisa no podés tomar pedidos. Tu cuenta sigue funcionando para pedir comida.</p>
+      </div>
+    );
+  }
   if (profile.status === 'rejected') {
     return (
       <div className="rounded-2xl bg-white p-6 ring-1 ring-line">
         <h1 className="font-wide text-2xl font-extrabold">Tu solicitud no fue aprobada</h1>
-        <p className="mt-2 text-ink-2">Si creés que hubo un error, escribinos a soporte con tu número de cédula.</p>
+        <p className="mt-2 text-ink-2">Si corregiste tus datos, podés <Link to="/repartidores" className="font-semibold text-brand-700 underline underline-offset-2">enviarla de nuevo</Link>. Tu cuenta sigue funcionando para pedir comida.</p>
       </div>
     );
   }
@@ -30,7 +40,7 @@ function ApplicationStatus({ profile }: { profile: CourierProfile }) {
     <div className="rounded-2xl bg-white p-6 ring-1 ring-line">
       <Badge tone="warning">En revisión</Badge>
       <h1 className="mt-3 font-wide text-2xl font-extrabold leading-tight">Recibimos tu solicitud, {profile.name.split(' ')[0]}</h1>
-      <p className="mt-2 text-ink-2">Soporte está revisando tus datos. Cuando tu cuenta esté habilitada vas a poder conectarte desde esta pantalla.</p>
+      <p className="mt-2 text-ink-2">Soporte está revisando tus datos. Cuando te habilitemos vas a poder conectarte desde esta pantalla. Mientras tanto podés seguir pidiendo comida con tu cuenta.</p>
       <ol className="mt-6 space-y-4">
         {['Revisamos tus datos y tu cédula', 'Habilitamos tu cuenta', `Te conectás y empezás a repartir en ${profile.vehicle}`].map((step, index) => (
           <li key={step} className="flex items-center gap-3">

@@ -36,9 +36,11 @@ describe('registro e inicio de sesión', () => {
   });
 
   test('un solo login para todos los roles: el rol sale de la cuenta', async () => {
-    expect((await login(SEED.client)).user.role).toBe('client');
+    expect((await login(SEED.client)).user).toMatchObject({ role: 'client', courier: null });
     expect((await login(SEED.restaurant1Owner)).user.role).toBe('restaurant');
-    expect((await login('andres.jimenez@example.com')).user.role).toBe('courier');
+    // Un repartidor es una persona (cliente) con el perfil de repartidor aprobado
+    expect((await login('andres.jimenez@example.com')).user)
+      .toMatchObject({ role: 'client', courier: { status: 'active', vehicle: 'bicicleta' } });
   });
 
   test('el campo "rol" que mandaba la app anterior se ignora', async () => {
@@ -69,13 +71,13 @@ describe('registro e inicio de sesión', () => {
 });
 
 describe('solicitud de repartidor', () => {
-  test('queda pendiente: ve el estado de su solicitud pero no puede tomar pedidos', async () => {
+  test('cuenta nueva de persona con la solicitud pendiente: ve el estado pero no puede tomar pedidos', async () => {
     const res = await api().post('/api/auth/register-courier').send({
       name: 'Diego Prueba Mora', email: unique('repartidor'), phone: uniquePhone(), password: DEMO_PASSWORD,
       national_id: '1-1111-2222', vehicle: 'moto',
     });
     expect(res.status).toBe(201);
-    expect(res.body.user).toMatchObject({ role: 'courier', status: 'pending' });
+    expect(res.body.user).toMatchObject({ role: 'client', status: 'active', courier: { status: 'pending', vehicle: 'moto' } });
     const { token } = res.body;
 
     const me = await api().get('/api/courier/me').set(auth(token));
@@ -84,6 +86,37 @@ describe('solicitud de repartidor', () => {
 
     expect((await api().get('/api/courier/offers').set(auth(token))).status).toBe(403);
     expect((await api().put('/api/courier/availability').set(auth(token)).send({ online: true })).status).toBe(403);
+    // Mientras tanto ya puede pedir comida con la misma cuenta
+    expect((await api().get('/api/orders').set(auth(token))).status).toBe(200);
+  });
+
+  test('un cliente pide repartir con la misma cuenta; solo una solicitud a la vez', async () => {
+    const client = await registerClient();
+    expect(client.user.courier).toBeNull();
+    expect((await api().get('/api/courier/me').set(auth(client.token))).status).toBe(403);
+
+    const res = await api().post('/api/me/courier-application').set(auth(client.token))
+      .send({ national_id: uniqueNationalId(), vehicle: 'scooter' });
+    expect(res.status).toBe(201);
+    expect(res.body.user).toMatchObject({ id: client.user.id, role: 'client', courier: { status: 'pending', vehicle: 'scooter' } });
+
+    // El mismo token sirve: el perfil se lee de la base en cada petición
+    const me = await api().get('/api/courier/me').set(auth(client.token));
+    expect(me.body.profile).toMatchObject({ id: client.user.id, status: 'pending', vehicle: 'scooter' });
+    expect((await api().get('/api/me').set(auth(client.token))).body.courier).toMatchObject({ status: 'pending' });
+
+    const again = await api().post('/api/me/courier-application').set(auth(client.token))
+      .send({ national_id: uniqueNationalId(), vehicle: 'moto' });
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe('COURIER_ALREADY_APPLIED');
+  });
+
+  test('restaurantes y soporte no pueden pedir repartir', async () => {
+    const owner = await login('lacasona@example.com');
+    const res = await api().post('/api/me/courier-application').set(auth(owner.token))
+      .send({ national_id: uniqueNationalId(), vehicle: 'bicicleta' });
+    expect(res.status).toBe(403);
+    expect((await api().get('/api/courier/me').set(auth(owner.token))).status).toBe(403);
   });
 
   test('una cédula solo puede registrarse una vez', async () => {

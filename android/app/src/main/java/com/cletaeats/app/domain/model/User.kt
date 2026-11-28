@@ -6,5 +6,5 @@ data class User(
     val email: String,
     val role: String,              // "cliente" | "repartidor"
     val telefono: String? = null,
-    val estado: String = "active"  // "active" | "pending" | "rejected" | "suspended"
+    val estado: String = "active"  // "active", o el estado de la solicitud de repartidor: "pending" | "rejected" | "suspended"
 )

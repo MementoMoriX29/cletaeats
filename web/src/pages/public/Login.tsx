@@ -4,22 +4,21 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { homeFor, useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { DEMO } from '../../lib/demo';
-import type { Role } from '../../lib/types';
+import type { User } from '../../lib/types';
 import { Field, Input } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { AuthShell } from './AuthShell';
 import { PasswordInput } from './PasswordInput';
 
-// Rutas a las que puede volver cada rol después de ingresar
-const allowedNext = (role: Role, next: string | null) => {
+// Rutas a las que puede volver cada cuenta después de ingresar (/repartidores también sirve a /repartidor)
+const allowedNext = (user: User, next: string | null) => {
   if (!next?.startsWith('/') || next.startsWith('//')) return null;
-  const prefixes: Record<Role, string[]> = {
-    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante'],
-    courier: ['/repartidor'],
+  const prefixes: Record<User['role'], string[]> = {
+    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante', '/repartidor'],
     restaurant: ['/negocio'],
     admin: ['/admin'],
   };
-  return prefixes[role].some((prefix) => next.startsWith(prefix)) ? next : null;
+  return prefixes[user.role].some((prefix) => next.startsWith(prefix)) ? next : null;
 };
 
 const DEMO_ACCOUNTS = [
@@ -38,7 +37,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (user) return <Navigate to={allowedNext(user.role, next) ?? homeFor(user.role)} replace />;
+  if (user) return <Navigate to={allowedNext(user, next) ?? homeFor(user)} replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,7 +45,7 @@ export default function Login() {
     setLoading(true);
     try {
       const account = await login(email, password);
-      navigate(allowedNext(account.role, next) ?? homeFor(account.role), { replace: true });
+      navigate(allowedNext(account, next) ?? homeFor(account), { replace: true });
     } catch (err) {
       setError(errorMessage(err, 'No pudimos iniciar tu sesión'));
       setLoading(false);

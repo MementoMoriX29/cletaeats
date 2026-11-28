@@ -33,6 +33,9 @@ const BUSINESS_ERRORS = {
   COURIER_NOT_FOUND:         [404, 'Repartidor no encontrado'],
   COURIER_BUSY:              [409, 'Tenés una entrega en curso. Terminala antes de continuar.'],
   COURIER_OFFLINE:           [409, 'Conectate para aceptar pedidos'],
+  COURIER_ALREADY_APPLIED:   [409, 'Ya enviaste tu solicitud para repartir'],
+  NOT_A_CLIENT:              [403, 'Solo las cuentas personales pueden repartir'],
+  OWN_ORDER:                 [409, 'No podés repartir tu propio pedido'],
   COURIER_HAS_ACTIVE_ORDER:  [409, 'El repartidor tiene una entrega en curso. Cancelá ese pedido o esperá a que termine.'],
   ADDRESS_LIMIT:             [409, 'Podés guardar hasta 10 direcciones'],
   PRODUCT_LIMIT:             [409, 'El menú llegó al máximo de 150 productos'],
@@ -40,7 +43,7 @@ const BUSINESS_ERRORS = {
   INCIDENT_ALREADY_OPEN:     [409, 'Ya reportaste un problema con este pedido. Soporte lo está revisando.'],
   INCIDENT_NOT_FOUND:        [404, 'Reporte no encontrado'],
   INCIDENT_ALREADY_RESOLVED: [409, 'Ese reporte ya fue resuelto'],
-  INVALID_TRANSITION:        [409, 'Esa acción no aplica al estado actual de la cuenta'],
+  INVALID_TRANSITION:        [409, 'Esa acción no aplica al estado actual del repartidor'],
   INVALID_ACTION:            [400, 'Acción no válida'],
   EMAIL_IN_USE:              [409, 'Ya existe una cuenta con ese correo'],
 };

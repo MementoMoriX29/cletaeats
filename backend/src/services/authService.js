@@ -17,6 +17,8 @@ const toUser = (account) => ({
   phone: account.phone,
   role: account.role,
   status: account.status,
+  // La misma cuenta puede repartir: null si nunca lo pidió; si no, el estado de la solicitud
+  courier: account.courier_status ? { status: account.courier_status, vehicle: account.courier_vehicle } : null,
 });
 
 const session = (account) => ({ token: signToken(account), user: toUser(account) });
@@ -37,13 +39,19 @@ const registerClient = async ({ name, email, phone, password }) => {
   return session(account);
 };
 
-// La solicitud queda pendiente. Con la sesión puede ver el estado de su solicitud, pero no tomar pedidos.
+// Cuenta nueva + solicitud de repartidor. Ya puede pedir comida; para repartir espera la aprobación.
 const registerCourier = async ({ name, email, phone, password, national_id, vehicle }) => {
   const passwordHash = await bcrypt.hash(password, env.bcryptRounds);
   const account = await accountDao.createCourier({
     email, passwordHash, name, phone, nationalId: national_id, vehicle,
   });
   return { ...session(account), message: 'Recibimos tu solicitud. Te avisamos cuando esté aprobada.' };
+};
+
+// Un cliente con sesión pide repartir con la misma cuenta (como en Uber): solo agrega cédula y vehículo.
+const applyAsCourier = async (userId, { national_id, vehicle }) => {
+  const account = await accountDao.applyCourier(userId, { nationalId: national_id, vehicle });
+  return { user: toUser(account), message: 'Recibimos tu solicitud. Te avisamos cuando esté aprobada.' };
 };
 
 // Devuelve una sesión nueva: las sesiones abiertas en otros dispositivos se cierran.
@@ -59,4 +67,4 @@ const changePassword = async (userId, { current_password, new_password }) => {
   return session(await accountDao.getById(userId));
 };
 
-module.exports = { login, registerClient, registerCourier, changePassword, toUser };
+module.exports = { login, registerClient, registerCourier, applyAsCourier, changePassword, toUser };

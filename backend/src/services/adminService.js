@@ -95,8 +95,9 @@ const listCouriers = async (status) => (await courierDao.list(status)).map((c) =
   last_seen_at: c.last_seen_at,
 }));
 
-const afterCourierChange = (row) => {
-  if (row.status === 'suspended') events.disconnectUser(row.id);
+// Suspender como repartidor no cierra la cuenta: sus conexiones dejan (o vuelven) de recibir pedidos disponibles
+const afterCourierChange = async (row) => {
+  await events.courierAccessChanged(row.id, row.status);
   return toProfile(row);
 };
 
@@ -154,6 +155,7 @@ const listClients = async (search) => (await accountDao.listClients(search ? esc
   email: c.email,
   phone: c.phone,
   status: c.status,
+  courier_status: c.courier_status, // también reparte (o lo pidió)
   orders: Number(c.orders),
   total_spent: Number(c.total_spent),
   last_order_at: c.last_order_at,
@@ -193,7 +195,7 @@ const resolveIncident = async (id, data) => {
   const { courier_id: courierId } = await incidentDao.resolve(id, data);
   if (data.warn_courier && courierId) {
     const courier = await courierDao.get(courierId);
-    if (courier?.status === 'suspended') events.disconnectUser(courierId);
+    if (courier) await events.courierAccessChanged(courierId, courier.status);
   }
   return (await listIncidents(null)).find((i) => i.id === id);
 };

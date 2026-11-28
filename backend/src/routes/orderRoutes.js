@@ -1,10 +1,10 @@
-// /api/orders — pedidos. Cada acción la puede hacer un solo rol; además, el procedimiento almacenado
+// /api/orders — pedidos. Cada acción la puede hacer un solo lado (cliente, restaurante o repartidor); además, el procedimiento almacenado
 // revisa que el pedido sea de quien lo pide y que esté en el estado correcto.
 const express = require('express');
 const orderService = require('../services/orderService');
 const schemas = require('../validation/schemas');
 const { validate } = require('../middleware/validate');
-const { authenticate, requireRole, requireActive } = require('../middleware/auth');
+const { authenticate, requireRole, requireCourier, requireActiveCourier } = require('../middleware/auth');
 const { orderLimiter } = require('../middleware/rateLimits');
 const { parseId } = require('../utils/params');
 
@@ -14,7 +14,7 @@ router.use(authenticate);
 const orderId = (req) => parseId(req.params.id, 'Pedido no encontrado');
 const client = requireRole('client');
 const restaurant = requireRole('restaurant');
-const courier = [requireRole('courier'), requireActive];
+const courier = [requireCourier, requireActiveCourier];
 
 // Cliente
 router.post('/quote', client, validate(schemas.quote), async (req, res) => {

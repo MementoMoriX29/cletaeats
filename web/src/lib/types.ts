@@ -1,7 +1,10 @@
 // Tipos de las respuestas de la API.
 
-export type Role = 'client' | 'courier' | 'restaurant' | 'admin';
-export type AccountStatus = 'active' | 'pending' | 'rejected' | 'suspended';
+// Una persona tiene rol client y, si lo pidió, también un perfil de repartidor (como en Uber).
+export type Role = 'client' | 'restaurant' | 'admin';
+export type AccountStatus = 'active' | 'suspended';
+export type CourierStatus = 'pending' | 'active' | 'rejected' | 'suspended';
+export type Vehicle = 'bicicleta' | 'scooter' | 'moto';
 
 export interface User {
   id: number;
@@ -10,6 +13,7 @@ export interface User {
   phone: string | null;
   role: Role;
   status: AccountStatus;
+  courier: { status: CourierStatus; vehicle: Vehicle } | null;
 }
 
 export interface Session {
@@ -190,8 +194,8 @@ export interface CourierProfile {
   name: string;
   email: string;
   phone: string | null;
-  status: AccountStatus;
-  vehicle: 'bicicleta' | 'scooter' | 'moto';
+  status: CourierStatus;
+  vehicle: Vehicle;
   availability: 'offline' | 'available' | 'busy';
   warnings_count: number;
   approved_at: string | null;

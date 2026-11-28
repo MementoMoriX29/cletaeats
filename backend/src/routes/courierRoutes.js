@@ -1,12 +1,12 @@
-// /api/courier — app del repartidor
+// /api/courier — modo repartidor de una cuenta personal (la misma con la que se pide comida)
 const express = require('express');
 const courierService = require('../services/courierService');
 const schemas = require('../validation/schemas');
 const { validate } = require('../middleware/validate');
-const { authenticate, requireRole, requireActive } = require('../middleware/auth');
+const { authenticate, requireCourier, requireActiveCourier: requireActive } = require('../middleware/auth');
 
 const router = express.Router();
-router.use(authenticate, requireRole('courier'));
+router.use(authenticate, requireCourier);
 
 // Disponible también con la solicitud pendiente, para mostrar su estado
 router.get('/me', async (req, res) => {

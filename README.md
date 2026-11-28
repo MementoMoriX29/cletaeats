@@ -33,13 +33,13 @@
 
 ## Qué hace cada quien
 
-Hay un solo inicio de sesión: la cuenta ya sabe si es de un cliente, un restaurante, un repartidor o soporte, y cada quien entra a su sección.
+Hay un solo inicio de sesión: la cuenta ya sabe si es de una persona, un restaurante o soporte, y cada quien entra a su sección. Como en Uber, una persona pide comida y, si soporte la aprueba, también reparte con la misma cuenta: pasa de un modo al otro desde el menú.
 
 | Rol | Qué hace |
 |---|---|
 | **Cliente** | Ve los restaurantes sin necesidad de cuenta, con el costo de envío y el tiempo estimado hasta su dirección. Arma el carrito, paga con tarjeta, SINPE Móvil o efectivo, deja propina y sigue el pedido en vivo con el repartidor en el mapa. Al final califica al repartidor y al restaurante, y puede reportar un problema. |
 | **Restaurante** | Recibe los pedidos al instante (con aviso sonoro), los acepta indicando el tiempo de preparación o los rechaza con un motivo, y los marca listos. Abre y cierra la tienda y maneja su menú: productos, precios y agotados. |
-| **Repartidor** | Envía una solicitud que soporte revisa. Ya aprobado, se conecta, ve los pedidos disponibles cerca con lo que gana en cada uno y acepta el que le sirve: el primero que lo acepta se lo lleva. Lo retira, lo entrega compartiendo su ubicación y ve sus ganancias. |
+| **Repartidor** | Desde su cuenta de cliente (o creando una nueva) envía la cédula y el vehículo; soporte revisa la solicitud. Ya aprobado, se conecta, ve los pedidos disponibles cerca con lo que gana en cada uno y acepta el que le sirve: el primero que lo acepta se lo lleva. Lo retira, lo entrega compartiendo su ubicación y ve sus ganancias. |
 | **Soporte** | Ve los indicadores del negocio, aprueba o rechaza repartidores, da de alta restaurantes junto con la cuenta de su dueño, suspende cuentas, cancela pedidos y resuelve reportes con reembolso o amonestación. No tiene enlace público: se entra por `/admin`. |
 
 ## Cómo avanza un pedido
@@ -76,7 +76,7 @@ Los repartidores ven el pedido apenas el restaurante lo acepta, para llegar just
 | **Propina** | Opcional; el 100 % es para el repartidor, igual que el envío. |
 | **Pagos** | Tarjeta: se valida y se convierte en un token en el navegador; al servidor solo llegan el token, la marca y los últimos 4 dígitos. SINPE Móvil: el cliente indica el comprobante y queda pagado cuando el restaurante acepta. Efectivo: el repartidor ve cuánto cobrar y el vuelto. En la demo los pagos son simulados. |
 | **Tiempos** | Si el restaurante no acepta en 15 minutos, el pedido se cancela solo y se reembolsa. El tiempo estimado suma preparación, trayecto (4 min por km) y entrega. |
-| **Repartidores** | Uno lleva un pedido a la vez. Con 4 amonestaciones la cuenta se suspende sola. |
+| **Repartidores** | Uno lleva un pedido a la vez y nunca su propio pedido. Con 4 amonestaciones el perfil de repartidor se suspende solo; la cuenta sigue sirviendo para pedir. |
 | **Calificaciones** | Una por pedido, al repartidor y al restaurante por separado, solo después de la entrega. |
 
 ## Arquitectura
@@ -97,7 +97,7 @@ El tiempo real funciona como en las apps grandes: el servidor avisa por Socket.I
 | Parte | Tecnologías | Detalle |
 |---|---|---|
 | [`backend/`](backend) | Node.js 22, Express 5, Socket.IO, zod, JWT, bcrypt, helmet | API en capas (rutas → servicios → DAO), validación de entrada con zod. [README](backend/README.md) |
-| [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 64 procedimientos almacenados con transacciones y datos de demostración |
+| [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 65 procedimientos almacenados con transacciones y datos de demostración |
 | [`web/`](web) | React 19, TypeScript, Vite, Tailwind, TanStack Query, Leaflet, Recharts | Las cuatro secciones; mapas con OpenStreetMap. [README](web/README.md) |
 | [`android/`](android) | Kotlin, Jetpack Compose, Retrofit, Room, WorkManager | Cliente Android; inicio de sesión, registro y perfil ya usan la API nueva ([estado](android/README.md)) |
 
@@ -133,7 +133,7 @@ Cuentas de demostración (contraseña `Password123`):
 | Cliente | `maria.garcia@example.com` |
 | Restaurante | `fornorosso@example.com` (Forno Rosso) · `lacasona@example.com` (Soda La Casona) |
 | Repartidor | `andres.jimenez@example.com` · `laura.solis@example.com` |
-| Solicitud de repartidor pendiente | `diego.mora@example.com` |
+| Solicitud de repartidor pendiente (ya puede pedir comida) | `diego.mora@example.com` |
 | Soporte | la que creaste con `create-admin` |
 
 La base de demostración trae 8 restaurantes de Heredia con su menú y los pedidos de los últimos 30 días, para que el panel de soporte tenga datos.

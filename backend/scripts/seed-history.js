@@ -55,7 +55,7 @@ async function seedHistory(connection, { days = 30, now = new Date(), seed = 202
     'SELECT id, restaurant_id, name, price FROM product WHERE available AND deleted_at IS NULL');
   const [addresses] = await connection.query('SELECT client_id, line, details, lat, lng FROM address');
   const [couriers] = await connection.query(
-    "SELECT c.account_id AS id FROM courier c JOIN account a ON a.id = c.account_id WHERE a.status = 'active'");
+    "SELECT c.account_id AS id FROM courier c JOIN account a ON a.id = c.account_id WHERE c.status = 'active' AND a.status = 'active'");
   if (!restaurants.length || !addresses.length || !couriers.length) return 0;
 
   const restaurantById = new Map(restaurants.map((r) => [r.id, r]));

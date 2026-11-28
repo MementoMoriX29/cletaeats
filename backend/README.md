@@ -107,9 +107,10 @@ Los errores siempre tienen la misma forma. `fields` aparece cuando hay datos inv
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | `POST` | `/auth/register` | Público | Cuenta de cliente: `name`, `email`, `phone`, `password`. Devuelve `{ token, user }`. |
-| `POST` | `/auth/register-courier` | Público | Solicitud de repartidor: además `national_id` y `vehicle` (`bicicleta` · `scooter` · `moto`). Queda `pending`. |
+| `POST` | `/auth/register-courier` | Público | Cuenta nueva + solicitud de repartidor: además `national_id` y `vehicle` (`bicicleta` · `scooter` · `moto`). La cuenta ya sirve para pedir; el perfil de repartidor queda `pending`. |
 | `POST` | `/auth/login` | Público | `email`, `password`. Un solo login: el rol sale de la cuenta. |
-| `GET` `PUT` | `/me` | con sesión | Datos de la cuenta; se pueden cambiar `name` y `phone`. |
+| `GET` `PUT` | `/me` | con sesión | Datos de la cuenta; se pueden cambiar `name` y `phone`. Incluye `courier: { status, vehicle }` si la persona pidió repartir. |
+| `POST` | `/me/courier-application` | cliente | La misma cuenta pide repartir: `national_id` y `vehicle`. Queda `pending`; si una solicitud anterior fue rechazada, se puede reenviar. |
 | `PUT` | `/me/password` | con sesión | Cambia la contraseña, cierra las demás sesiones y devuelve una nueva. |
 | `GET` `POST` `PUT` `DELETE` | `/me/addresses`, `/me/addresses/:id` | cliente | Direcciones guardadas (máximo 10, dentro de Costa Rica). |
 
@@ -168,6 +169,8 @@ Login y registro comparten un límite de 20 intentos cada 15 minutos por IP.
 ```
 
 ### Repartidor — `/api/courier`
+
+Modo repartidor de una cuenta de persona. `GET /me` responde con cualquier estado de la solicitud (para mostrarlo); lo demás exige el perfil aprobado.
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -253,7 +256,7 @@ No hay radio máximo: la distancia solo cambia el precio del envío y el tiempo 
 
 ## Base de datos
 
-Los scripts están en [`/db`](../db): `01_schema.sql` (12 tablas y 2 vistas), `02_routines.sql` (64 procedimientos) y `03_seed.sql` (datos de demostración).
+Los scripts están en [`/db`](../db): `01_schema.sql` (12 tablas y 2 vistas), `02_routines.sql` (65 procedimientos) y `03_seed.sql` (datos de demostración).
 
 ```mermaid
 erDiagram
@@ -272,7 +275,7 @@ erDiagram
     client_order ||--o{ incident : tiene
 ```
 
-- Una sola tabla de cuentas para todos los roles; el perfil del repartidor y el restaurante cuelgan de ella.
+- Una sola tabla de cuentas para todos los roles; el perfil del repartidor y el restaurante cuelgan de ella. Una persona (`role = client`) puede tener perfil de repartidor: `courier.status` es la solicitud (pendiente, aprobada, rechazada, suspendida) y es independiente de `account.status`, así que suspenderla como repartidora no le impide pedir comida.
 - El pedido guarda una copia de la dirección y cada línea guarda el nombre y el precio del producto al momento de pedir: si después cambian, el pedido no cambia.
 - Restricciones en la BD: llaves foráneas, `UNIQUE` (correo, cédula, cédula jurídica, una calificación por pedido) y `CHECK` (estrellas 1–5, precios, cantidades, `total = subtotal + envío + servicio + propina`).
 - Fechas en UTC; los días y los feriados se calculan en hora de Costa Rica.

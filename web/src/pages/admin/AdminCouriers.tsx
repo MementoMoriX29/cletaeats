@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { errorMessage, get, post } from '../../lib/api';
 import { dateTime, plural, timeAgo } from '../../lib/format';
 import type { AdminCourier } from '../../lib/adminTypes';
-import type { AccountStatus } from '../../lib/types';
+import type { CourierStatus } from '../../lib/types';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Field, TextArea } from '../../components/ui/Field';
@@ -108,10 +108,10 @@ function CourierRow({ courier, onWarn }: { courier: AdminCourier; onWarn: (c: Ad
 }
 
 export default function AdminCouriers() {
-  const [status, setStatus] = useState<AccountStatus>('pending');
+  const [status, setStatus] = useState<CourierStatus>('pending');
   const [warning, setWarning] = useState<AdminCourier | null>(null);
   const all = useQuery({ queryKey: ['admin', 'couriers'], queryFn: () => get<AdminCourier[]>('/admin/couriers'), refetchInterval: 30000 });
-  const count = (s: AccountStatus) => all.data?.filter((c) => c.status === s).length ?? 0;
+  const count = (s: CourierStatus) => all.data?.filter((c) => c.status === s).length ?? 0;
   const list = all.data?.filter((c) => c.status === status) ?? [];
 
   return (

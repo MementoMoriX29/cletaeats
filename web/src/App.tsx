@@ -13,7 +13,7 @@ import { SocketProvider } from './context/SocketContext';
 import { LocationProvider } from './context/LocationContext';
 import { CartProvider } from './context/CartContext';
 import { ConsumerLayout } from './components/layout/ConsumerLayout';
-import { RequireRole } from './components/RequireRole';
+import { RequireCourier, RequireRole } from './components/RequireRole';
 import { PageSpinner } from './components/ui/Spinner';
 import Home from './pages/public/Home';
 
@@ -84,7 +84,7 @@ function AppRoutes() {
         <Route path="registro" element={<Register />} />
         <Route path="repartidores" element={<CourierApply />} />
 
-        <Route path="repartidor" element={<RequireRole roles={['courier']}><CourierLayout /></RequireRole>}>
+        <Route path="repartidor" element={<RequireCourier><CourierLayout /></RequireCourier>}>
           <Route index element={<CourierHome />} />
           <Route path="ganancias" element={<CourierEarnings />} />
           <Route path="cuenta" element={<CourierAccount />} />

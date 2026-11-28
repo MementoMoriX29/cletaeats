@@ -14,12 +14,20 @@ const requireRole = (...roles) => (req, _res, next) => {
   next();
 };
 
-// Para repartidores: la solicitud tiene que estar aprobada.
-const requireActive = (req, _res, next) => {
-  if (req.user?.status !== 'active') {
-    return next(forbidden('Tu cuenta todavía no está habilitada para esta acción'));
+// Modo repartidor: la persona pidió repartir (con cualquier estado de solicitud, para poder verlo).
+const requireCourier = (req, _res, next) => {
+  if (req.user?.role !== 'client' || !req.user.courier) {
+    return next(forbidden('Esta cuenta no tiene perfil de repartidor'));
   }
   next();
 };
 
-module.exports = { authenticate, requireRole, requireActive };
+// Para repartir, la solicitud tiene que estar aprobada (y no suspendida).
+const requireActiveCourier = (req, _res, next) => {
+  if (req.user?.courier?.status !== 'active') {
+    return next(forbidden('Tu perfil de repartidor todavía no está habilitado para esta acción'));
+  }
+  next();
+};
+
+module.exports = { authenticate, requireRole, requireCourier, requireActiveCourier };

@@ -64,6 +64,7 @@ module.exports = {
 
     const origin = courier.last_lat !== null ? { lat: courier.last_lat, lng: courier.last_lng } : null;
     const offers = (await orderDao.listOffers())
+      .filter((o) => o.client_id !== viewer.id) // su propio pedido no le aparece como oferta
       .map((o) => ({
         id: o.id,
         ready: o.status === 'ready',

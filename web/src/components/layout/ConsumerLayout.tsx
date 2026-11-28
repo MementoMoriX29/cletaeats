@@ -1,8 +1,9 @@
 // Encabezado de la app para clientes y visitantes: ubicación de entrega, búsqueda, carrito y cuenta.
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, LogOut, MapPin, Receipt, Search, ShoppingBag, UserRound } from 'lucide-react';
+import { Bike, ChevronDown, LogOut, MapPin, Receipt, Search, ShoppingBag, UserRound } from 'lucide-react';
 import { homeFor, useAuth } from '../../context/AuthContext';
+import { saveMode } from '../../lib/mode';
 import { useCart } from '../../context/CartContext';
 import { useDeliveryLocation } from '../../context/LocationContext';
 import { Logo } from '../brand/Logo';
@@ -91,9 +92,14 @@ function UserMenu() {
             <>
               <Link role="menuitem" to="/pedidos" className={item}><Receipt className="h-4 w-4" /> Mis pedidos</Link>
               <Link role="menuitem" to="/cuenta" className={item}><UserRound className="h-4 w-4" /> Mi cuenta</Link>
+              {user.courier ? (
+                <Link role="menuitem" to="/repartidor" onClick={() => saveMode('courier')} className={item}><Bike className="h-4 w-4" /> Modo repartidor</Link>
+              ) : (
+                <Link role="menuitem" to="/repartidores" className={item}><Bike className="h-4 w-4" /> Repartí con nosotros</Link>
+              )}
             </>
           ) : (
-            <Link role="menuitem" to={homeFor(user.role)} className={item}><UserRound className="h-4 w-4" /> Ir a mi panel</Link>
+            <Link role="menuitem" to={homeFor(user)} className={item}><UserRound className="h-4 w-4" /> Ir a mi panel</Link>
           )}
           <button role="menuitem" type="button" onClick={logout} className={`${item} text-danger-600`}>
             <LogOut className="h-4 w-4" /> Cerrar sesión
@@ -145,7 +151,9 @@ export function ConsumerLayout() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-ink-2 sm:flex-row sm:items-center sm:justify-between">
           <Logo />
           <nav className="flex flex-wrap gap-x-6 gap-y-2">
-            <NavLink to="/repartidores" className="hover:text-ink">Repartí con nosotros</NavLink>
+            {user?.courier
+              ? <NavLink to="/repartidor" onClick={() => saveMode('courier')} className="hover:text-ink">Modo repartidor</NavLink>
+              : <NavLink to="/repartidores" className="hover:text-ink">Repartí con nosotros</NavLink>}
             {user?.role === 'client' && <NavLink to="/pedidos" className="hover:text-ink">Mis pedidos</NavLink>}
             <span>Heredia, Costa Rica</span>
           </nav>

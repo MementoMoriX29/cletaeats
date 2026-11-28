@@ -39,17 +39,21 @@ const estimateArrival = (o) => {
   return new Date(Math.max(eta, Date.now() + 2 * MINUTE)).toISOString();
 };
 
-const canView = (viewer, o) => {
-  switch (viewer.role) {
-    case 'admin':      return true;
-    case 'client':     return o.client_id === viewer.id;
-    case 'restaurant': return o.restaurant_owner_id === viewer.id;
-    case 'courier':    return o.courier_id === viewer.id;
-    default:           return false;
+// Desde qué lado ve el pedido. Una misma persona puede ser cliente de un pedido y repartidora de otro.
+const perspective = (viewer, o) => {
+  if (viewer.role === 'admin') return 'admin';
+  if (viewer.role === 'restaurant') return o.restaurant_owner_id === viewer.id ? 'restaurant' : null;
+  if (viewer.role === 'client') {
+    if (o.courier_id === viewer.id) return 'courier';
+    if (o.client_id === viewer.id) return 'client';
   }
+  return null;
 };
 
+const canView = (viewer, o) => perspective(viewer, o) !== null;
+
 const toOrderDto = ({ order: o, items, incidents }, viewer) => {
+  const side = perspective(viewer, o);
   const isActive = !FINISHED.includes(o.status);
   const dto = {
     id: o.id,
@@ -128,7 +132,7 @@ const toOrderDto = ({ order: o, items, incidents }, viewer) => {
     })),
   };
 
-  if (viewer.role === 'restaurant') {
+  if (side === 'restaurant') {
     delete dto.delivery;
     delete dto.incidents;
     delete dto.estimated_arrival;
@@ -139,7 +143,7 @@ const toOrderDto = ({ order: o, items, incidents }, viewer) => {
     dto.rating = dto.rating && { restaurant_stars: o.restaurant_stars, comment: o.rating_comment };
   }
 
-  if (viewer.role === 'courier') {
+  if (side === 'courier') {
     delete dto.incidents;
     dto.client = { name: shortName(o.client_name), phone: isActive ? o.client_phone : null };
     if (!isActive) dto.delivery = { line: o.delivery_line };

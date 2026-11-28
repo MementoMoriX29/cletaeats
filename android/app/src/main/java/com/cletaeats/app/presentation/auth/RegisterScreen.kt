@@ -63,7 +63,7 @@ fun RegisterScreen(
             is UiState.Success -> {
                 viewModel.resetState()
                 if (state.data.estado != "active") {
-                    // Solicitud de repartidor: se avisa y se vuelve al inicio de sesión
+                    // Solicitud de repartidor: se avisa; mientras tanto entra como cliente
                     snackbarHostState.showSnackbar(AuthRepository.applicationMessage(state.data.estado))
                 }
                 onRegisterSuccess(state.data.role)

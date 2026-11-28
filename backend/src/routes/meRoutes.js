@@ -24,6 +24,11 @@ router.put('/password', authLimiter, validate(schemas.changePassword), async (re
   res.json(await authService.changePassword(req.user.id, req.valid.body));
 });
 
+// Pedir ser repartidor con la misma cuenta
+router.post('/courier-application', requireRole('client'), authLimiter, validate(schemas.courierApplication), async (req, res) => {
+  res.status(201).json(await authService.applyAsCourier(req.user.id, req.valid.body));
+});
+
 const addressId = (req) => parseId(req.params.id, 'Dirección no encontrada');
 
 router.get('/addresses', requireRole('client'), async (req, res) => {

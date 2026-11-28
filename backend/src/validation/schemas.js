@@ -52,14 +52,12 @@ const login = z.object({
 
 const registerClient = z.object({ name, email, phone, password });
 
-const registerCourier = z.object({
-  name,
-  email,
-  phone,
-  password,
-  national_id: nationalId,
-  vehicle: z.enum(['bicicleta', 'scooter', 'moto'], { error: 'Elegí bicicleta, scooter o moto' }).default('bicicleta'),
-});
+const vehicle = z.enum(['bicicleta', 'scooter', 'moto'], { error: 'Elegí bicicleta, scooter o moto' }).default('bicicleta');
+
+const registerCourier = z.object({ name, email, phone, password, national_id: nationalId, vehicle });
+
+// Con sesión de cliente: los datos de la cuenta ya están, solo faltan los del repartidor
+const courierApplication = z.object({ national_id: nationalId, vehicle });
 
 const updateProfile = z.object({ name, phone });
 
@@ -213,6 +211,7 @@ module.exports = {
   login,
   registerClient,
   registerCourier,
+  courierApplication,
   updateProfile,
   changePassword,
   address,

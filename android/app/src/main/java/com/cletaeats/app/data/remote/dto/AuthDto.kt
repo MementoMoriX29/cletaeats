@@ -18,7 +18,8 @@ data class RegisterRequest(
     val password: String
 )
 
-// POST /auth/register-courier — solicitud de repartidor (queda pendiente hasta que soporte la apruebe)
+// POST /auth/register-courier — cuenta nueva + solicitud de repartidor (pendiente hasta que soporte la apruebe;
+// mientras tanto la cuenta ya sirve para pedir comida)
 data class CourierApplicationRequest(
     val name: String,
     val email: String,
@@ -48,8 +49,15 @@ data class UserDto(
     val name: String,
     val email: String,
     val phone: String? = null,
-    val role: String,          // "client" | "courier" | "restaurant" | "admin"
-    val status: String         // "active" | "pending" | "rejected" | "suspended"
+    val role: String,          // "client" | "restaurant" | "admin"
+    val status: String,        // "active" | "suspended"
+    // Perfil de repartidor de la misma persona: null si nunca lo pidió
+    val courier: CourierProfileDto? = null
+)
+
+data class CourierProfileDto(
+    val status: String,        // "pending" | "active" | "rejected" | "suspended"
+    val vehicle: String
 )
 
 // Errores de la API: { error, code, fields }. "fields" trae el mensaje de cada campo inválido.

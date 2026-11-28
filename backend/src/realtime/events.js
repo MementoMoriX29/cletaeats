@@ -42,4 +42,16 @@ const disconnectUser = (userId) => {
   if (io) io.in(`user:${userId}`).disconnectSockets(true);
 };
 
-module.exports = { setServer, orderUpdated, orderCreated, courierLocation, disconnectUser };
+// Cambió el perfil de repartidor de una cuenta (aprobado, suspendido…). Sus conexiones abiertas se actualizan
+// sin cerrarse: la misma persona puede estar siguiendo un pedido suyo como cliente.
+const courierAccessChanged = async (userId, status) => {
+  if (!io) return;
+  const sockets = await io.in(`user:${userId}`).fetchSockets();
+  for (const socket of sockets) {
+    if (socket.data.user) socket.data.user = { ...socket.data.user, courier: { status } };
+    if (status === 'active') socket.join('couriers');
+    else socket.leave('couriers');
+  }
+};
+
+module.exports = { setServer, orderUpdated, orderCreated, courierLocation, disconnectUser, courierAccessChanged };

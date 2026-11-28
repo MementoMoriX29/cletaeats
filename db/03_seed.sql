@@ -54,24 +54,24 @@ INSERT INTO address (id, client_id, label, line, details, lat, lng) VALUES
 ON DUPLICATE KEY UPDATE id = id;
 
 -- ─────────────────────────────────────────────────────────────
--- Repartidores (cuentas 31–36). Dos solicitudes quedan pendientes de revisión.
+-- Repartidores (cuentas 31–36): personas con cuenta que además reparten. Dos solicitudes quedan pendientes.
 -- ─────────────────────────────────────────────────────────────
 INSERT INTO account (id, email, password_hash, role, status, name, phone) VALUES
-(31, 'andres.jimenez@example.com', @demo_hash, 'courier', 'active',  'Andrés Jiménez Vega',  '8700-3003'),
-(32, 'laura.solis@example.com',    @demo_hash, 'courier', 'active',  'Laura Solís Campos',   '8700-4004'),
-(33, 'kevin.ramirez@example.com',  @demo_hash, 'courier', 'active',  'Kevin Ramírez Solano', '8700-5005'),
-(34, 'monica.soto@example.com',    @demo_hash, 'courier', 'active',  'Mónica Soto Arias',    '8700-6006'),
-(35, 'diego.mora@example.com',     @demo_hash, 'courier', 'pending', 'Diego Mora Calvo',     '8700-7007'),
-(36, 'paula.herrera@example.com',  @demo_hash, 'courier', 'pending', 'Paula Herrera Núñez',  '8700-8008')
+(31, 'andres.jimenez@example.com', @demo_hash, 'client',  'active',  'Andrés Jiménez Vega',  '8700-3003'),
+(32, 'laura.solis@example.com',    @demo_hash, 'client',  'active',  'Laura Solís Campos',   '8700-4004'),
+(33, 'kevin.ramirez@example.com',  @demo_hash, 'client',  'active',  'Kevin Ramírez Solano', '8700-5005'),
+(34, 'monica.soto@example.com',    @demo_hash, 'client',  'active',  'Mónica Soto Arias',    '8700-6006'),
+(35, 'diego.mora@example.com',     @demo_hash, 'client',  'active',  'Diego Mora Calvo',     '8700-7007'),
+(36, 'paula.herrera@example.com',  @demo_hash, 'client',  'active',  'Paula Herrera Núñez',  '8700-8008')
 ON DUPLICATE KEY UPDATE id = id;
 
-INSERT INTO courier (account_id, national_id, vehicle, availability, last_lat, last_lng, last_seen_at, approved_at) VALUES
-(31, '303330333', 'bicicleta', 'offline', 9.9985000,  -84.1172000, NOW(), NOW() - INTERVAL 120 DAY),
-(32, '404440444', 'scooter',   'offline', 10.0008000, -84.1115000, NOW(), NOW() - INTERVAL 95 DAY),
-(33, '112340567', 'bicicleta', 'offline', 9.9870000,  -84.1300000, NOW(), NOW() - INTERVAL 60 DAY),
-(34, '113450678', 'moto',      'offline', 9.9940000,  -84.1000000, NOW(), NOW() - INTERVAL 45 DAY),
-(35, '114560789', 'bicicleta', 'offline', NULL, NULL, NULL, NULL),
-(36, '115670890', 'scooter',   'offline', NULL, NULL, NULL, NULL)
+INSERT INTO courier (account_id, status, national_id, vehicle, availability, last_lat, last_lng, last_seen_at, applied_at, approved_at) VALUES
+(31, 'active',  '303330333', 'bicicleta', 'offline', 9.9985000,  -84.1172000, NOW(), NOW() - INTERVAL 122 DAY, NOW() - INTERVAL 120 DAY),
+(32, 'active',  '404440444', 'scooter',   'offline', 10.0008000, -84.1115000, NOW(), NOW() - INTERVAL 97 DAY,  NOW() - INTERVAL 95 DAY),
+(33, 'active',  '112340567', 'bicicleta', 'offline', 9.9870000,  -84.1300000, NOW(), NOW() - INTERVAL 62 DAY,  NOW() - INTERVAL 60 DAY),
+(34, 'active',  '113450678', 'moto',      'offline', 9.9940000,  -84.1000000, NOW(), NOW() - INTERVAL 47 DAY,  NOW() - INTERVAL 45 DAY),
+(35, 'pending', '114560789', 'bicicleta', 'offline', NULL, NULL, NULL, NOW() - INTERVAL 2 DAY, NULL),
+(36, 'pending', '115670890', 'scooter',   'offline', NULL, NULL, NULL, NOW() - INTERVAL 1 DAY, NULL)
 ON DUPLICATE KEY UPDATE account_id = account_id;
 
 -- ─────────────────────────────────────────────────────────────

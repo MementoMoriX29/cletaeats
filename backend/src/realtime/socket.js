@@ -30,7 +30,7 @@ const attachSocket = (httpServer) => {
       const user = await authenticateToken(socket.handshake.auth?.token);
       const rooms = [`user:${user.id}`];
       if (user.role === 'admin') rooms.push('admins');
-      if (user.role === 'courier' && user.status === 'active') rooms.push('couriers');
+      if (user.courier?.status === 'active') rooms.push('couriers');
       if (user.role === 'restaurant') {
         const restaurant = await restaurantDao.getByOwner(user.id);
         if (restaurant) rooms.push(`restaurant:${restaurant.id}`);
@@ -62,14 +62,16 @@ const attachSocket = (httpServer) => {
 
     let lastLocationAt = 0;
     socket.on('courier:location', async (payload) => {
-      if (user.role !== 'courier' || user.status !== 'active') return;
+      // socket.data.user y no la copia del inicio: soporte puede aprobar o suspender con la conexión abierta
+      const current = socket.data.user;
+      if (current.courier?.status !== 'active') return;
       const lat = Number(payload?.lat);
       const lng = Number(payload?.lng);
       if (!isValidCoordinate(lat, lng)) return;
       const now = Date.now();
       if (now - lastLocationAt < LOCATION_INTERVAL_MS) return;
       lastLocationAt = now;
-      await courierService.updateLocation(user.id, lat, lng).catch((err) => console.error(err));
+      await courierService.updateLocation(current.id, lat, lng).catch((err) => console.error(err));
     });
   });
 

@@ -1,4 +1,4 @@
--- CletaEats · Procedimientos almacenados (versión 2)
+-- CletaEats · Procedimientos almacenados (versión 3)
 --
 -- La API no escribe SQL: cada operación llama a uno de estos procedimientos. Así las reglas que protegen
 -- los datos (en qué estado se puede aceptar un pedido, que un pedido tenga un solo repartidor, quién es
@@ -18,29 +18,36 @@ DELIMITER //
 -- Cuentas
 -- ═══════════════════════════════════════════════════════════════
 
+-- courier_status: NULL si la persona no ha pedido ser repartidora; si no, el estado de su solicitud.
 DROP PROCEDURE IF EXISTS sp_account_get//
 CREATE PROCEDURE sp_account_get(IN p_id INT)
 BEGIN
-  SELECT id, email, role, status, name, phone, session_version, created_at, last_login_at
-  FROM account
-  WHERE id = p_id;
+  SELECT a.id, a.email, a.role, a.status, a.name, a.phone, a.session_version, a.created_at, a.last_login_at,
+         c.status AS courier_status, c.vehicle AS courier_vehicle
+  FROM account a
+  LEFT JOIN courier c ON c.account_id = a.id
+  WHERE a.id = p_id;
 END//
 
 -- Solo estos dos procedimientos devuelven el hash de la contraseña.
 DROP PROCEDURE IF EXISTS sp_account_get_credentials_by_email//
 CREATE PROCEDURE sp_account_get_credentials_by_email(IN p_email VARCHAR(120))
 BEGIN
-  SELECT id, email, password_hash, role, status, name, phone, session_version
-  FROM account
-  WHERE email = p_email;
+  SELECT a.id, a.email, a.password_hash, a.role, a.status, a.name, a.phone, a.session_version,
+         c.status AS courier_status, c.vehicle AS courier_vehicle
+  FROM account a
+  LEFT JOIN courier c ON c.account_id = a.id
+  WHERE a.email = p_email;
 END//
 
 DROP PROCEDURE IF EXISTS sp_account_get_credentials_by_id//
 CREATE PROCEDURE sp_account_get_credentials_by_id(IN p_id INT)
 BEGIN
-  SELECT id, email, password_hash, role, status, name, phone, session_version
-  FROM account
-  WHERE id = p_id;
+  SELECT a.id, a.email, a.password_hash, a.role, a.status, a.name, a.phone, a.session_version,
+         c.status AS courier_status, c.vehicle AS courier_vehicle
+  FROM account a
+  LEFT JOIN courier c ON c.account_id = a.id
+  WHERE a.id = p_id;
 END//
 
 DROP PROCEDURE IF EXISTS sp_account_create_client//
@@ -52,7 +59,7 @@ BEGIN
   CALL sp_account_get(LAST_INSERT_ID());
 END//
 
--- La solicitud de repartidor queda pendiente hasta que soporte la revise.
+-- Cuenta nueva que pide ser repartidora de una vez: puede pedir comida ya, y repartir cuando soporte la apruebe.
 DROP PROCEDURE IF EXISTS sp_account_create_courier//
 CREATE PROCEDURE sp_account_create_courier(
   IN p_email VARCHAR(120), IN p_hash VARCHAR(100), IN p_name VARCHAR(100), IN p_phone VARCHAR(20),
@@ -63,12 +70,40 @@ BEGIN
 
   START TRANSACTION;
   INSERT INTO account (email, password_hash, role, status, name, phone)
-  VALUES (p_email, p_hash, 'courier', 'pending', p_name, p_phone);
+  VALUES (p_email, p_hash, 'client', 'active', p_name, p_phone);
   SET v_id = LAST_INSERT_ID();
-  INSERT INTO courier (account_id, national_id, vehicle) VALUES (v_id, p_national_id, p_vehicle);
+  INSERT INTO courier (account_id, status, national_id, vehicle) VALUES (v_id, 'pending', p_national_id, p_vehicle);
   COMMIT;
 
   CALL sp_account_get(v_id);
+END//
+
+-- Un cliente que ya tiene cuenta pide ser repartidor con la misma cuenta.
+-- Si una solicitud anterior fue rechazada, puede volver a enviarla.
+DROP PROCEDURE IF EXISTS sp_courier_apply//
+CREATE PROCEDURE sp_courier_apply(IN p_account_id INT, IN p_national_id VARCHAR(20), IN p_vehicle VARCHAR(10))
+BEGIN
+  DECLARE v_role   VARCHAR(12);
+  DECLARE v_status VARCHAR(12);
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+
+  START TRANSACTION;
+  SELECT role INTO v_role FROM account WHERE id = p_account_id FOR UPDATE;
+  IF v_role IS NULL OR v_role <> 'client' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'NOT_A_CLIENT'; END IF;
+
+  SELECT status INTO v_status FROM courier WHERE account_id = p_account_id FOR UPDATE;
+  IF v_status IS NULL THEN
+    INSERT INTO courier (account_id, status, national_id, vehicle) VALUES (p_account_id, 'pending', p_national_id, p_vehicle);
+  ELSEIF v_status = 'rejected' THEN
+    UPDATE courier
+       SET status = 'pending', national_id = p_national_id, vehicle = p_vehicle, applied_at = NOW(), approved_at = NULL
+     WHERE account_id = p_account_id;
+  ELSE
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COURIER_ALREADY_APPLIED';
+  END IF;
+  COMMIT;
+
+  CALL sp_account_get(p_account_id);
 END//
 
 DROP PROCEDURE IF EXISTS sp_account_update_profile//
@@ -481,7 +516,7 @@ END//
 DROP PROCEDURE IF EXISTS sp_order_list_offers//
 CREATE PROCEDURE sp_order_list_offers()
 BEGIN
-  SELECT o.id, o.status, o.distance_km, o.delivery_fee, o.tip, o.total, o.prep_minutes,
+  SELECT o.id, o.client_id, o.status, o.distance_km, o.delivery_fee, o.tip, o.total, o.prep_minutes,
          o.created_at, o.accepted_at, o.ready_at,
          r.id AS restaurant_id, r.name AS restaurant_name, r.address AS restaurant_address,
          r.lat AS restaurant_lat, r.lng AS restaurant_lng,
@@ -621,6 +656,7 @@ BEGIN
   DECLARE v_availability VARCHAR(10);
   DECLARE v_status       VARCHAR(12);
   DECLARE v_courier      INT;
+  DECLARE v_client       INT;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
 
   START TRANSACTION;
@@ -629,8 +665,10 @@ BEGIN
   IF v_availability = 'busy'     THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COURIER_BUSY';      END IF;
   IF v_availability = 'offline'  THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COURIER_OFFLINE';   END IF;
 
-  SELECT status, courier_id INTO v_status, v_courier FROM client_order WHERE id = p_id FOR UPDATE;
+  SELECT status, courier_id, client_id INTO v_status, v_courier, v_client FROM client_order WHERE id = p_id FOR UPDATE;
   IF v_status IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ORDER_NOT_FOUND'; END IF;
+  -- Nadie reparte su propio pedido (evita propinas y envíos cobrados a uno mismo)
+  IF v_client = p_courier_id THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'OWN_ORDER'; END IF;
   IF v_courier IS NOT NULL OR v_status NOT IN ('accepted','ready') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ORDER_TAKEN';
   END IF;
@@ -800,8 +838,7 @@ BEGIN
   INSERT INTO courier_warning (courier_id, reason) VALUES (p_courier_id, p_reason);
   UPDATE courier SET warnings_count = v_count WHERE account_id = p_courier_id;
   IF v_count >= 4 THEN
-    UPDATE account SET status = 'suspended' WHERE id = p_courier_id AND status = 'active';
-    UPDATE courier SET availability = 'offline' WHERE account_id = p_courier_id;
+    UPDATE courier SET status = 'suspended', availability = 'offline' WHERE account_id = p_courier_id AND status = 'active';
   END IF;
 END//
 
@@ -844,7 +881,7 @@ END//
 DROP PROCEDURE IF EXISTS sp_courier_get//
 CREATE PROCEDURE sp_courier_get(IN p_id INT)
 BEGIN
-  SELECT a.id, a.name, a.email, a.phone, a.status, a.created_at,
+  SELECT a.id, a.name, a.email, a.phone, c.status, a.status AS account_status, c.applied_at AS created_at,
          c.national_id, c.vehicle, c.availability, c.warnings_count, c.approved_at,
          c.last_lat, c.last_lng, c.last_seen_at,
          COALESCE(v.rating_avg, 0)   AS rating_avg,
@@ -893,11 +930,11 @@ BEGIN
   WHERE courier_id = p_id AND status = 'delivered';
 END//
 
--- p_status: NULL (todos) o un estado de cuenta (pending, active, suspended, rejected).
+-- p_status: NULL (todos) o un estado de la solicitud (pending, active, suspended, rejected).
 DROP PROCEDURE IF EXISTS sp_courier_list//
 CREATE PROCEDURE sp_courier_list(IN p_status VARCHAR(10))
 BEGIN
-  SELECT a.id, a.name, a.email, a.phone, a.status, a.created_at,
+  SELECT a.id, a.name, a.email, a.phone, c.status, c.applied_at AS created_at,
          c.national_id, c.vehicle, c.availability, c.warnings_count, c.approved_at, c.last_seen_at,
          COALESCE(v.rating_avg, 0)   AS rating_avg,
          COALESCE(v.rating_count, 0) AS rating_count,
@@ -905,8 +942,8 @@ BEGIN
   FROM account a
   JOIN courier c ON c.account_id = a.id
   LEFT JOIN v_courier_rating v ON v.courier_id = a.id
-  WHERE p_status IS NULL OR a.status = p_status
-  ORDER BY a.status = 'pending' DESC, a.created_at DESC;
+  WHERE p_status IS NULL OR c.status = p_status
+  ORDER BY c.status = 'pending' DESC, c.applied_at DESC;
 END//
 
 -- approve (pending o rejected → active), reject (pending → rejected),
@@ -918,10 +955,7 @@ BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
 
   START TRANSACTION;
-  SELECT a.status INTO v_status
-  FROM account a JOIN courier c ON c.account_id = a.id
-  WHERE a.id = p_id
-  FOR UPDATE;
+  SELECT status INTO v_status FROM courier WHERE account_id = p_id FOR UPDATE;
   IF v_status IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COURIER_NOT_FOUND'; END IF;
 
   CASE p_action
@@ -929,23 +963,20 @@ BEGIN
       IF v_status NOT IN ('pending','rejected') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_TRANSITION';
       END IF;
-      UPDATE account SET status = 'active' WHERE id = p_id;
-      UPDATE courier SET approved_at = NOW() WHERE account_id = p_id;
+      UPDATE courier SET status = 'active', approved_at = NOW() WHERE account_id = p_id;
     WHEN 'reject' THEN
       IF v_status <> 'pending' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_TRANSITION'; END IF;
-      UPDATE account SET status = 'rejected' WHERE id = p_id;
+      UPDATE courier SET status = 'rejected' WHERE account_id = p_id;
     WHEN 'suspend' THEN
       IF v_status <> 'active' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_TRANSITION'; END IF;
       IF EXISTS (SELECT 1 FROM client_order
                   WHERE courier_id = p_id AND status IN ('accepted','ready','picked_up')) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COURIER_HAS_ACTIVE_ORDER';
       END IF;
-      UPDATE account SET status = 'suspended' WHERE id = p_id;
-      UPDATE courier SET availability = 'offline' WHERE account_id = p_id;
+      UPDATE courier SET status = 'suspended', availability = 'offline' WHERE account_id = p_id;
     WHEN 'reactivate' THEN
       IF v_status <> 'suspended' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_TRANSITION'; END IF;
-      UPDATE account SET status = 'active' WHERE id = p_id;
-      UPDATE courier SET warnings_count = 0 WHERE account_id = p_id;
+      UPDATE courier SET status = 'active', warnings_count = 0 WHERE account_id = p_id;
     ELSE
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_ACTION';
   END CASE;
@@ -961,10 +992,7 @@ BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
 
   START TRANSACTION;
-  SELECT a.status INTO v_status
-  FROM account a JOIN courier c ON c.account_id = a.id
-  WHERE a.id = p_id
-  FOR UPDATE;
+  SELECT status INTO v_status FROM courier WHERE account_id = p_id FOR UPDATE;
   IF v_status IS NULL     THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COURIER_NOT_FOUND';  END IF;
   IF v_status <> 'active' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_TRANSITION'; END IF;
   CALL sp_internal_courier_add_warning(p_id, p_reason);
@@ -1051,6 +1079,7 @@ DROP PROCEDURE IF EXISTS sp_client_list//
 CREATE PROCEDURE sp_client_list(IN p_search VARCHAR(60))
 BEGIN
   SELECT a.id, a.name, a.email, a.phone, a.status, a.created_at, a.last_login_at,
+         (SELECT c.status FROM courier c WHERE c.account_id = a.id) AS courier_status,
          COUNT(o.id) AS orders,
          COALESCE(SUM(CASE WHEN o.status = 'delivered' THEN o.total END), 0) AS total_spent,
          MAX(o.created_at) AS last_order_at
@@ -1084,8 +1113,8 @@ BEGIN
       WHERE created_at >= p_today AND status = 'delivered') AS sales_today,
     (SELECT COUNT(*) FROM client_order WHERE status IN ('pending','accepted','ready','picked_up')) AS active_orders,
     (SELECT COUNT(*) FROM courier c JOIN account a ON a.id = c.account_id
-      WHERE a.status = 'active' AND c.availability <> 'offline') AS couriers_online,
-    (SELECT COUNT(*) FROM account WHERE role = 'courier' AND status = 'pending') AS courier_applications,
+      WHERE c.status = 'active' AND a.status = 'active' AND c.availability <> 'offline') AS couriers_online,
+    (SELECT COUNT(*) FROM courier WHERE status = 'pending') AS courier_applications,
     (SELECT COUNT(*) FROM incident WHERE status = 'open') AS open_incidents,
     (SELECT COUNT(*) FROM client_order WHERE created_at >= p_from) AS orders_period,
     (SELECT COALESCE(SUM(total), 0) FROM client_order

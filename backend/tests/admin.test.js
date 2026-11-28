@@ -65,7 +65,11 @@ describe('repartidores', () => {
     }
     const fourth = await adminApi('post', `/couriers/${id}/warnings`).send({ reason: 'Amonestación número 4' });
     expect(fourth.body).toMatchObject({ status: 'suspended', warnings_count: 4, availability: 'offline' });
-    expect((await api().get('/api/courier/me').set(auth(courier.token))).status).toBe(403);
+    // Suspendido como repartidor: ve su estado y no puede repartir, pero sigue pudiendo pedir comida
+    const me = await api().get('/api/courier/me').set(auth(courier.token));
+    expect(me.body.profile.status).toBe('suspended');
+    expect((await api().get('/api/courier/offers').set(auth(courier.token))).status).toBe(403);
+    expect((await api().get('/api/orders').set(auth(courier.token))).status).toBe(200);
 
     const reactivated = await adminApi('post', `/couriers/${id}/reactivate`);
     expect(reactivated.body).toMatchObject({ status: 'active', warnings_count: 0 });
@@ -91,6 +95,39 @@ describe('repartidores', () => {
     await adminApi('post', `/orders/${order.id}/cancel`).send({ reason: 'Prueba' }).expect(200);
     expect((await adminApi('post', `/couriers/${courier.user.id}/suspend`)).body.status).toBe('suspended');
   });
+});
+
+test('un cliente con pedidos se vuelve repartidor con la misma cuenta y no puede repartir su propio pedido', async () => {
+  const person = await registerClient();
+  const { id: addressId } = await addAddress(person.token);
+  const own = await placeOrder(person.token, { addressId });
+
+  await api().post('/api/me/courier-application').set(auth(person.token))
+    .send({ national_id: uniqueNationalId(), vehicle: 'moto' }).expect(201);
+  const pending = await adminApi('get', '/couriers?status=pending');
+  expect(pending.body.find((c) => c.id === person.user.id)).toMatchObject({ status: 'pending', vehicle: 'moto' });
+  expect((await adminApi('post', `/couriers/${person.user.id}/approve`)).body.status).toBe('active');
+
+  const clients = await adminApi('get', `/clients?search=${encodeURIComponent(person.user.email)}`);
+  expect(clients.body[0]).toMatchObject({ id: person.user.id, courier_status: 'active' });
+
+  await api().post('/api/courier/location').set(auth(person.token)).send({ lat: 9.9985, lng: -84.1172 }).expect(204);
+  await api().put('/api/courier/availability').set(auth(person.token)).send({ online: true }).expect(200);
+  const owner = await login('lacasona@example.com');
+  await api().post(`/api/orders/${own.id}/accept`).set(auth(owner.token)).send({}).expect(200);
+
+  const offers = await api().get('/api/courier/offers').set(auth(person.token));
+  expect(offers.body.offers.map((o) => o.id)).not.toContain(own.id);
+  const claim = await api().post(`/api/orders/${own.id}/claim`).set(auth(person.token));
+  expect(claim.status).toBe(409);
+  expect(claim.body.code).toBe('OWN_ORDER');
+
+  // Sigue viendo su pedido como cliente
+  const asClient = await api().get(`/api/orders/${own.id}`).set(auth(person.token));
+  expect(asClient.status).toBe(200);
+  expect(asClient.body.delivery).toBeDefined();
+  await adminApi('post', `/orders/${own.id}/cancel`).send({ reason: 'Prueba' }).expect(200);
+  await api().put('/api/courier/availability').set(auth(person.token)).send({ online: false }).expect(200);
 });
 
 describe('restaurantes', () => {

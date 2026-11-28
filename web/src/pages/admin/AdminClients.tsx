@@ -62,7 +62,11 @@ export default function AdminClients() {
             header: 'Cliente',
             cell: (c) => (
               <div className="min-w-0">
-                <p className="font-semibold">{c.name}</p>
+                <p className="font-semibold">
+                  {c.name}
+                  {c.courier_status === 'active' && <Badge className="ml-2 align-middle">También reparte</Badge>}
+                  {c.courier_status === 'pending' && <Badge tone="warning" className="ml-2 align-middle">Solicitó repartir</Badge>}
+                </p>
                 <p className="text-ink-3">{c.email}</p>
               </div>
             ),

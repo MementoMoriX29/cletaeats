@@ -1,8 +1,13 @@
-// App del repartidor: pensada para el celular, con navegación abajo.
-import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { Home, LogOut, UserRound, Wallet } from 'lucide-react';
+// Modo repartidor: pensado para el celular, con navegación abajo. Es la misma cuenta con la que se pide
+// comida; desde el encabezado se vuelve al modo cliente.
+import { Suspense, useEffect } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Home, LogOut, ShoppingBag, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { get } from '../../lib/api';
+import { saveMode } from '../../lib/mode';
+import type { CourierDashboard } from '../../lib/types';
 import { Logo } from '../brand/Logo';
 import { IconButton } from '../ui/Button';
 import { PageSpinner } from '../ui/Spinner';
@@ -14,14 +19,25 @@ const TABS = [
 ];
 
 export function CourierLayout() {
-  const { user, logout } = useAuth();
-  const active = user?.status === 'active';
+  const { logout } = useAuth();
+  // El estado de la solicitud sale del servidor (soporte la puede aprobar mientras la pantalla está abierta)
+  const { data } = useQuery({ queryKey: ['courier'], queryFn: () => get<CourierDashboard>('/courier/me') });
+  const active = data?.profile.status === 'active';
+
+  useEffect(() => saveMode('courier'), []);
+
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="sticky top-0 z-40 border-b border-line bg-white">
-        <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4">
+        <div className="mx-auto flex h-14 max-w-lg items-center justify-between gap-2 px-4">
           <Logo suffix="Repartidores" />
-          <IconButton label="Cerrar sesión" onClick={logout}><LogOut className="h-5 w-5" /></IconButton>
+          <div className="flex items-center gap-1">
+            <Link to="/" onClick={() => saveMode('client')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-canvas">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Pedir comida
+            </Link>
+            <IconButton label="Cerrar sesión" onClick={logout}><LogOut className="h-5 w-5" /></IconButton>
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-28 pt-4">

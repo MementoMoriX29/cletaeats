@@ -32,6 +32,8 @@ const authenticateToken = async (token) => {
     status: account.status,
     name: account.name,
     email: account.email,
+    // Perfil de repartidor de la misma persona (null si nunca lo pidió)
+    courier: account.courier_status ? { status: account.courier_status } : null,
   };
 };
 

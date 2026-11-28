@@ -4,7 +4,7 @@ const { io: connect } = require('socket.io-client');
 const { app } = require('../src/app');
 const { attachSocket } = require('../src/realtime/socket');
 const {
-  api, auth, login, registerClient, createAdmin, createCourier, addAddress, placeOrder, SEED,
+  api, auth, login, registerClient, createAdmin, createCourier, addAddress, placeOrder, uniqueNationalId, SEED,
 } = require('./helpers');
 
 let ioServer;
@@ -98,4 +98,31 @@ test('al suspender una cuenta se cierran sus sockets', async () => {
   const closed = new Promise((resolve) => socket.on('disconnect', resolve));
   await api().post(`/api/admin/clients/${client.user.id}/suspend`).set(auth(admin.token)).expect(200);
   expect(await closed).toBe('io server disconnect');
+});
+
+test('aprobado con la conexión abierta empieza a recibir pedidos; suspendido como repartidor deja de recibirlos sin desconectarse', async () => {
+  const [person, buyer, owner, admin] = await Promise.all([
+    registerClient(), registerClient(), login(SEED.restaurant1Owner), createAdmin(),
+  ]);
+  await api().post('/api/me/courier-application').set(auth(person.token))
+    .send({ national_id: uniqueNationalId(), vehicle: 'bicicleta' }).expect(201);
+  const socket = await connectAs(person.token);
+  let disconnected = false;
+  socket.on('disconnect', () => { disconnected = true; });
+
+  await api().post(`/api/admin/couriers/${person.user.id}/approve`).set(auth(admin.token)).expect(200);
+  const { id: addressId } = await addAddress(buyer.token);
+  const first = await placeOrder(buyer.token, { addressId });
+  const offers = nextEvent(socket, 'offers:changed');
+  await api().post(`/api/orders/${first.id}/accept`).set(auth(owner.token)).send({}).expect(200);
+  await offers;
+
+  await api().post(`/api/admin/couriers/${person.user.id}/suspend`).set(auth(admin.token)).expect(200);
+  const second = await placeOrder(buyer.token, { addressId });
+  const received = [];
+  socket.on('offers:changed', () => received.push(true));
+  await api().post(`/api/orders/${second.id}/accept`).set(auth(owner.token)).send({}).expect(200);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(received).toHaveLength(0);
+  expect(disconnected).toBe(false);
 });

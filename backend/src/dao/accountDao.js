@@ -12,6 +12,9 @@ module.exports = {
   createCourier: ({ email, passwordHash, name, phone, nationalId, vehicle }) =>
     db.callOne('sp_account_create_courier', [email, passwordHash, name, phone, nationalId, vehicle]),
 
+  // Una cuenta de cliente pide ser repartidora; devuelve la cuenta con el perfil nuevo
+  applyCourier: (id, { nationalId, vehicle }) => db.callOne('sp_courier_apply', [id, nationalId, vehicle]),
+
   updateProfile: (id, { name, phone }) => db.callOne('sp_account_update_profile', [id, name, phone]),
 
   // Devuelve la nueva versión de sesión (los tokens anteriores dejan de valer).

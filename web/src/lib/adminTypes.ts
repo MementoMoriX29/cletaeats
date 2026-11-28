@@ -1,5 +1,5 @@
 // Tipos del panel de soporte.
-import type { AccountStatus, IncidentReason, OrderStatus, PaymentMethod, Rating } from './types';
+import type { AccountStatus, CourierStatus, IncidentReason, OrderStatus, PaymentMethod, Rating } from './types';
 
 export interface Overview {
   days: number;
@@ -44,7 +44,7 @@ export interface AdminCourier {
   name: string;
   email: string;
   phone: string | null;
-  status: AccountStatus;
+  status: CourierStatus;
   national_id: string;
   vehicle: 'bicicleta' | 'scooter' | 'moto';
   availability: 'offline' | 'available' | 'busy';
@@ -82,6 +82,7 @@ export interface AdminClient {
   email: string;
   phone: string | null;
   status: AccountStatus;
+  courier_status: CourierStatus | null;
   orders: number;
   total_spent: number;
   last_order_at: string | null;

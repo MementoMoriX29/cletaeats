@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { get, post, setAuthToken, setUnauthorizedHandler } from '../lib/api';
 import { readJson, writeJson } from '../lib/storage';
-import type { Role, Session, User } from '../lib/types';
+import { readMode } from '../lib/mode';
+import type { Session, User, Vehicle } from '../lib/types';
 
 const STORAGE_KEY = 'cleta.session';
 
@@ -15,9 +16,10 @@ export interface RegisterInput {
   password: string;
 }
 
-export interface CourierApplication extends RegisterInput {
+// Lo que agrega una persona para repartir. Sin cuenta, va junto con los datos de registro.
+export interface CourierApplication {
   national_id: string;
-  vehicle: 'bicicleta' | 'scooter' | 'moto';
+  vehicle: Vehicle;
 }
 
 interface AuthValue {
@@ -26,6 +28,7 @@ interface AuthValue {
   ready: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
+  registerCourier: (input: RegisterInput & CourierApplication) => Promise<User>;
   applyAsCourier: (input: CourierApplication) => Promise<User>;
   logout: () => void;
   updateUser: (user: User) => void;
@@ -34,9 +37,12 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-// Pantalla de inicio de cada rol después de iniciar sesión
-export const homeFor = (role: Role) =>
-  ({ client: '/', courier: '/repartidor', restaurant: '/negocio', admin: '/admin' })[role];
+// Pantalla de inicio después de iniciar sesión. Quien también reparte vuelve al modo que usó por última vez.
+export const homeFor = (user: User) => {
+  if (user.role === 'restaurant') return '/negocio';
+  if (user.role === 'admin') return '/admin';
+  return user.courier && readMode() === 'courier' ? '/repartidor' : '/';
+};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -91,10 +97,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applySession(next);
       return next.user;
     },
-    async applyAsCourier(input) {
+    async registerCourier(input) {
       const next = await post<Session>('/auth/register-courier', input);
       applySession(next);
       return next.user;
+    },
+    // Con sesión de cliente: la misma cuenta pide repartir
+    async applyAsCourier(input) {
+      const { user } = await post<{ user: User }>('/me/courier-application', input);
+      if (session) applySession({ ...session, user });
+      return user;
     },
     logout,
     updateUser(user) {
