@@ -138,8 +138,7 @@ function RestaurantDialog({ editing, onClose, onCreated }: {
         </div>
 
         <Field label="Dirección" hint="Como la daría un cliente: distrito y referencias." error={errors.address}>
-          {(props) => <Input {...props} value={form.address} onChange={set('address')} maxLength={200}
-            placeholder="Heredia centro, 100 m norte del parque central" />}
+          {(props) => <Input {...props} value={form.address} onChange={set('address')} maxLength={200} />}
         </Field>
         <div>
           <p className="mb-1.5 text-sm font-semibold">Ubicación del local</p>

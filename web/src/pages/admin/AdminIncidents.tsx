@@ -61,8 +61,7 @@ function ResolveDialog({ incident, onClose }: { incident: AdminIncident; onClose
           <p className="mt-1 text-ink-2">{incident.description}</p>
         </blockquote>
         <Field label="Qué se hizo" hint="El cliente ve esta respuesta en su pedido." error={errors.resolution}>
-          {(props) => <TextArea {...props} rows={3} maxLength={300} value={resolution} onChange={(e) => setResolution(e.target.value)}
-            placeholder="Hablamos con el restaurante y te devolvimos el monto del pedido." />}
+          {(props) => <TextArea {...props} rows={3} maxLength={300} value={resolution} onChange={(e) => setResolution(e.target.value)} />}
         </Field>
         {canRefund ? (
           <Check checked={refund} onChange={setRefund} label={`Reembolsar ${money(incident.order.total)}`}

@@ -29,7 +29,7 @@ npm run lint
 - **Sesión:** `src/context/AuthContext.tsx`. Al abrir la app se revalida con `/api/me`; si la cuenta fue suspendida o la sesión cerrada desde otro lado, vuelve al login.
 - **Rutas por rol:** `src/App.tsx` y `src/components/RequireRole.tsx`. El backend vuelve a validar todo: ocultar una pantalla no es la única barrera. Cada sección se descarga recién cuando se visita.
 - **Pagos:** `src/lib/gateway.ts` imita una pasarela real: valida la tarjeta (Luhn, vencimiento, código) y la cambia por un token en el navegador. Al servidor solo viajan el token, la marca y los últimos 4 dígitos.
-- **Mapas:** Leaflet con las teselas estándar de OpenStreetMap (no necesitan llave de API); los marcadores son SVG propios. El repartidor comparte su ubicación desde el GPS del celular.
+- **Mapas:** Leaflet con las teselas estándar de OpenStreetMap (no necesitan llave de API); los marcadores son SVG propios. Al marcar un punto, la dirección se completa con la geocodificación inversa de Nominatim (OpenStreetMap). El repartidor comparte su ubicación desde el GPS del celular.
 - **Formato de Costa Rica:** colones sin decimales, horas en `America/Costa_Rica` y direcciones por señas con un punto en el mapa.
 
 ## Configuración
