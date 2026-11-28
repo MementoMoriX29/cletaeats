@@ -24,6 +24,12 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+
+  /* Edge agrega su propio ojo a los campos de contraseña; ya tenemos el nuestro */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
 }
 
 @layer components {
