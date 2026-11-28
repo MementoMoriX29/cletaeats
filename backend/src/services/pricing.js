@@ -4,7 +4,6 @@
 const { roadDistanceKm } = require('../utils/geo');
 
 const PRICING = {
-  maxDistanceKm: 7,        // radio de entrega en bicicleta o scooter
   deliveryBase: 700,       // ₡
   deliveryPerKm: 350,      // ₡ por km recorrido
   holidaySurcharge: 0.25,  // +25 % en feriados nacionales
@@ -21,13 +20,6 @@ const roundTo = (value, step) => Math.round(value / step) * step;
 const ceilTo = (value, step) => Math.ceil(value / step) * step;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-class OutOfRangeError extends Error {
-  constructor(distanceKm) {
-    super(`La dirección está a ${distanceKm} km del restaurante y el máximo es ${PRICING.maxDistanceKm} km`);
-    this.distanceKm = distanceKm;
-  }
-}
-
 const deliveryFeeFor = (distanceKm, isHoliday) => {
   let fee = PRICING.deliveryBase + PRICING.deliveryPerKm * distanceKm;
   if (isHoliday) fee *= 1 + PRICING.holidaySurcharge;
@@ -41,11 +33,11 @@ const etaRange = (prepMinutes, distanceKm) => {
 };
 
 // Para la lista de restaurantes: cuánto costaría el envío a la dirección elegida y cuánto tardaría.
+// No hay radio máximo: entre más lejos, más caro el envío y más largo el tiempo estimado.
 const estimateDelivery = ({ restaurant, destination, isHoliday }) => {
   const distanceKm = roadDistanceKm(restaurant, destination);
   return {
     distance_km: distanceKm,
-    in_range: distanceKm <= PRICING.maxDistanceKm,
     delivery_fee: deliveryFeeFor(distanceKm, isHoliday),
     ...etaRange(restaurant.prep_minutes, distanceKm),
   };
@@ -62,8 +54,6 @@ const estimateDelivery = ({ restaurant, destination, isHoliday }) => {
  */
 const calculateQuote = ({ restaurant, destination, items, isHoliday, tip = 0 }) => {
   const distanceKm = roadDistanceKm(restaurant, destination);
-  if (distanceKm > PRICING.maxDistanceKm) throw new OutOfRangeError(distanceKm);
-
   const lines = items.map((item) => ({ ...item, line_total: item.unit_price * item.quantity }));
   const subtotal = lines.reduce((sum, line) => sum + line.line_total, 0);
   const ivaIncluded = Math.round((subtotal * PRICING.ivaRate) / (1 + PRICING.ivaRate));
@@ -84,4 +74,4 @@ const calculateQuote = ({ restaurant, destination, items, isHoliday, tip = 0 }) 
   };
 };
 
-module.exports = { calculateQuote, estimateDelivery, OutOfRangeError, PRICING };
+module.exports = { calculateQuote, estimateDelivery, PRICING };

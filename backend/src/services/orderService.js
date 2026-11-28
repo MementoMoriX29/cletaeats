@@ -10,9 +10,9 @@ const addressDao = require('../dao/addressDao');
 const restaurantDao = require('../dao/restaurantDao');
 const incidentDao = require('../dao/incidentDao');
 const events = require('../realtime/events');
-const { calculateQuote, OutOfRangeError, PRICING } = require('./pricing');
+const { calculateQuote, PRICING } = require('./pricing');
 const { isCostaRicaHoliday } = require('../utils/holidays');
-const { AppError, notFound, conflict, forbidden, badRequest } = require('../utils/errors');
+const { notFound, conflict, forbidden, badRequest } = require('../utils/errors');
 
 const FINISHED = ['delivered', 'cancelled'];
 const MINUTE = 60 * 1000;
@@ -197,15 +197,7 @@ const buildQuote = async (clientId, { restaurant_id, items, delivery, tip }) => 
   }
 
   const destination = await resolveDelivery(clientId, delivery);
-  let quote;
-  try {
-    quote = calculateQuote({ restaurant, destination, items: lines, isHoliday: isCostaRicaHoliday(), tip });
-  } catch (err) {
-    if (err instanceof OutOfRangeError) {
-      throw new AppError(422, `${err.message}. Elegí otra dirección o un restaurante más cerca.`, 'OUT_OF_RANGE');
-    }
-    throw err;
-  }
+  const quote = calculateQuote({ restaurant, destination, items: lines, isHoliday: isCostaRicaHoliday(), tip });
   return { restaurant, destination, quote };
 };
 

@@ -163,7 +163,6 @@ export default function Checkout() {
   };
 
   const data = quote.data;
-  const outOfRange = errorCode(quote.error) === 'OUT_OF_RANGE';
   const closed = data && !data.restaurant.is_open;
   const cardBrand = detectBrand(digitsOnly(card.number));
   const cashOptions = data ? [...new Set([data.total, ...[5000, 10000, 20000].map((step) => Math.ceil(data.total / step) * step)])].slice(0, 4) : [];
@@ -202,9 +201,6 @@ export default function Checkout() {
                 className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line-strong px-4 py-4 text-left hover:bg-canvas">
                 <Plus className="h-5 w-5 text-brand-600" /> <span className="font-semibold">Agregar dirección de entrega</span>
               </button>
-            )}
-            {outOfRange && (
-              <p role="alert" className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-600">{errorMessage(quote.error)}</p>
             )}
             <Field label="Instrucciones para el repartidor (opcional)" className="mt-4">
               {(props) => <TextArea {...props} rows={2} maxLength={200} value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-0" />}
@@ -332,7 +328,7 @@ export default function Checkout() {
             {closed && <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">El restaurante cerró. Podés pedir más tarde.</p>}
             {formError && <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">{formError}</p>}
             <Button block size="lg" className="mt-4 justify-between px-5" onClick={submit}
-              disabled={!data || closed || outOfRange || quote.isFetching} loading={placeOrder.isPending}
+              disabled={!data || closed || quote.isFetching} loading={placeOrder.isPending}
               icon={placeOrder.isPending ? undefined : <Check className="h-5 w-5" />}>
               <span className="flex-1 text-left">{placeOrder.isPending && method === 'card' ? 'Procesando pago' : 'Hacer pedido'}</span>
               {data && <span className="money">{money(data.total)}</span>}

@@ -13,7 +13,7 @@ import { PasswordInput } from './PasswordInput';
 const BENEFITS = [
   { Icon: HandCoins, title: 'Ganás por cada entrega', text: 'La tarifa de envío completa y el 100 % de las propinas.' },
   { Icon: CalendarClock, title: 'Vos decidís cuándo', text: 'Te conectás cuando querés y tomás los pedidos que te sirven.' },
-  { Icon: Bike, title: 'En bici o scooter', text: 'Entregas cortas dentro de Heredia, de hasta 7 km.' },
+  { Icon: Bike, title: 'En bici o scooter', text: 'Vos elegís qué pedidos tomar según la distancia.' },
 ];
 
 export default function CourierApply() {

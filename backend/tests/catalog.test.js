@@ -17,7 +17,7 @@ describe('catálogo', () => {
   test('con una ubicación agrega el costo de envío y el tiempo estimado', async () => {
     const res = await api().get('/api/restaurants').query(PLACES.mercedesNorte);
     const casona = res.body.find((r) => r.id === 1);
-    expect(casona.delivery).toEqual({ distance_km: 1.3, in_range: true, delivery_fee: expect.any(Number), eta_min: 26, eta_max: 36 });
+    expect(casona.delivery).toEqual({ distance_km: 1.3, delivery_fee: expect.any(Number), eta_min: 26, eta_max: 36 });
   });
 
   test('busca por nombre de plato', async () => {

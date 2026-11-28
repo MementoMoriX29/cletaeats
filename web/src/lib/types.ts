@@ -25,7 +25,6 @@ export interface Rating {
 
 export interface DeliveryEstimate {
   distance_km: number;
-  in_range: boolean;
   delivery_fee: number;
   eta_min: number;
   eta_max: number;

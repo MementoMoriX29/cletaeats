@@ -52,9 +52,9 @@ module.exports = {
     const isHoliday = isCostaRicaHoliday();
     const restaurants = rows.map((row) => withEstimate(toRestaurant(row), destination, isHoliday));
 
-    // Primero los abiertos que llegan a la dirección; los que no llegan, al final.
-    const rank = (r) => (r.is_open ? 0 : 1) + (r.delivery && !r.delivery.in_range ? 2 : 0);
-    return restaurants.sort((a, b) => rank(a) - rank(b));
+    // Primero los abiertos; si hay dirección, los más cercanos antes.
+    return restaurants.sort((a, b) => (a.is_open === b.is_open ? 0 : a.is_open ? -1 : 1)
+      || (a.delivery && b.delivery ? a.delivery.distance_km - b.delivery.distance_km : 0));
   },
 
   categories: () => restaurantDao.categories(),

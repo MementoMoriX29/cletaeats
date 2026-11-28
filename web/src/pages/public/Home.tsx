@@ -17,16 +17,14 @@ import { AddressDialog } from '../../components/address/AddressDialog';
 
 function RestaurantTile({ restaurant }: { restaurant: RestaurantSummary }) {
   const { delivery } = restaurant;
-  const unavailable = !restaurant.is_open || (delivery && !delivery.in_range);
+  const closed = !restaurant.is_open;
   return (
     <Link to={`/restaurante/${restaurant.id}`} className="group block rounded-xl focus-visible:ring-offset-4">
       <div className="relative">
         <Cover name={restaurant.name} category={restaurant.category} imageUrl={restaurant.image_url}
-          className={`aspect-[16/9] rounded-xl ${unavailable ? 'grayscale-[60%]' : ''}`} />
-        {unavailable && (
-          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-bold shadow-sm">
-            {!restaurant.is_open ? 'Cerrado ahora' : 'No llega a tu dirección'}
-          </span>
+          className={`aspect-[16/9] rounded-xl ${closed ? 'grayscale-[60%]' : ''}`} />
+        {closed && (
+          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-bold shadow-sm">Cerrado ahora</span>
         )}
       </div>
       <div className="mt-2.5 flex items-start justify-between gap-3">
@@ -34,7 +32,7 @@ function RestaurantTile({ restaurant }: { restaurant: RestaurantSummary }) {
         <RatingLabel rating={restaurant.rating} className="shrink-0" />
       </div>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-2">
-        {delivery?.in_range ? (
+        {delivery ? (
           <>
             <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden="true" />{delivery.eta_min}–{delivery.eta_max} min</span>
             <span className="inline-flex items-center gap-1"><Bike className="h-3.5 w-3.5" aria-hidden="true" /><span className="money">Envío {money(delivery.delivery_fee)}</span></span>

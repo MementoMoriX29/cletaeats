@@ -239,7 +239,7 @@ IVA incluido  = subtotal × 13 / 113                  (los precios del menú ya 
 total         = subtotal + envío + servicio + propina
 ```
 
-El radio máximo es 7 km. El repartidor gana el envío más la propina; la plataforma, la tarifa de servicio.
+No hay radio máximo: la distancia solo cambia el precio del envío y el tiempo estimado. El repartidor gana el envío más la propina; la plataforma, la tarifa de servicio.
 
 **Estados del pedido:** `pending` → `accepted` → `ready` → `picked_up` → `delivered`, o `cancelled`. El repartidor puede tomar el pedido desde `accepted`. Cada procedimiento bloquea la fila del pedido (`SELECT … FOR UPDATE`) y verifica el estado esperado dentro de una transacción.
 

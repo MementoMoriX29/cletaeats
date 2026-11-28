@@ -27,7 +27,7 @@ const SEED = {
 const PLACES = {
   mercedesNorte: { lat: 10.0065, lng: -84.1232 },   // ~1.3 km de Soda La Casona
   parqueCentral: { lat: 9.9985, lng: -84.1172 },
-  cartago: { lat: 9.8644, lng: -83.9194 },          // fuera del radio de entrega
+  cartago: { lat: 9.8644, lng: -83.9194 },          // lejos de Heredia (~34 km por calle)
 };
 
 const login = async (email, password = DEMO_PASSWORD) => {

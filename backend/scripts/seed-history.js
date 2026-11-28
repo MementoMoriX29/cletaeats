@@ -1,7 +1,7 @@
 // Genera ~30 días de pedidos de ejemplo para que los paneles (ventas, ganancias, calificaciones)
 // no arranquen vacíos. Usa el mismo cálculo de precios que la API y siempre produce los mismos datos
 // (generador pseudoaleatorio con semilla fija). Solo corre si todavía no hay pedidos.
-const { calculateQuote, OutOfRangeError } = require('../src/services/pricing');
+const { calculateQuote } = require('../src/services/pricing');
 const { isCostaRicaHoliday } = require('../src/utils/holidays');
 const { startOfDayCR, DAY_MS } = require('../src/utils/time');
 
@@ -94,16 +94,10 @@ async function seedHistory(connection, { days = 30, now = new Date(), seed = 202
         lines.set(product.id, { product_id: product.id, name: product.name, unit_price: product.price, quantity });
       }
 
-      let quote;
-      try {
-        quote = calculateQuote({
-          restaurant, destination: address, items: [...lines.values()],
-          isHoliday: isCostaRicaHoliday(createdAt), tip: weighted(TIPS),
-        });
-      } catch (err) {
-        if (err instanceof OutOfRangeError) continue;
-        throw err;
-      }
+      const quote = calculateQuote({
+        restaurant, destination: address, items: [...lines.values()],
+        isHoliday: isCostaRicaHoliday(createdAt), tip: weighted(TIPS),
+      });
 
       const id = orders.length + 1;
       const at = (minutes) => new Date(createdAt.getTime() + minutes * MINUTE);

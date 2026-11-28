@@ -77,8 +77,7 @@ export default function Store() {
     );
   }
 
-  const outOfRange = restaurant.delivery && !restaurant.delivery.in_range;
-  const canOrder = restaurant.is_open && !outOfRange;
+  const canOrder = restaurant.is_open;
   const inThisCart = cart.restaurant?.id === restaurant.id && cart.count > 0;
   const ref = { id: restaurant.id, name: restaurant.name };
 
@@ -113,8 +112,7 @@ export default function Store() {
 
             <div className="mt-4 flex flex-wrap gap-2">
               {!restaurant.is_open && <Badge tone="danger">Cerrado ahora</Badge>}
-              {outOfRange && <Badge tone="warning">No llega hasta tu dirección (máximo 7 km)</Badge>}
-              {restaurant.delivery?.in_range && (
+              {restaurant.delivery && (
                 <>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-sm font-semibold">
                     <Clock className="h-4 w-4" aria-hidden="true" />{restaurant.delivery.eta_min}–{restaurant.delivery.eta_max} min

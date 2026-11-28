@@ -1,5 +1,5 @@
 // Pruebas unitarias del cálculo de precios y de las fechas en hora de Costa Rica.
-const { calculateQuote, estimateDelivery, OutOfRangeError } = require('../src/services/pricing');
+const { calculateQuote, estimateDelivery } = require('../src/services/pricing');
 const { startOfDayCR, startOfWeekCR } = require('../src/utils/time');
 
 const restaurant = { lat: 9.9981, lng: -84.1197, prep_minutes: 15 }; // Heredia centro
@@ -37,14 +37,18 @@ describe('cotización', () => {
     expect(big.service_fee).toBe(1500);
   });
 
-  test('no cotiza fuera del radio de entrega', () => {
-    expect(() => calculateQuote({ restaurant, destination: far, items, isHoliday: false })).toThrow(OutOfRangeError);
+  test('no hay radio máximo: lejos se cotiza igual, con envío y tiempo mayores', () => {
+    const nearQuote = calculateQuote({ restaurant, destination: near, items, isHoliday: false });
+    const farQuote = calculateQuote({ restaurant, destination: far, items, isHoliday: false });
+    expect(farQuote.distance_km).toBeGreaterThan(20);
+    expect(farQuote.delivery_fee).toBe(Math.ceil((700 + 350 * farQuote.distance_km) / 50) * 50);
+    expect(farQuote.delivery_fee).toBeGreaterThan(nearQuote.delivery_fee);
+    expect(farQuote.eta_min).toBeGreaterThan(nearQuote.eta_min);
   });
 
-  test('la estimación para la lista de restaurantes indica si llega o no', () => {
+  test('la estimación para la lista de restaurantes trae distancia, envío y tiempo', () => {
     expect(estimateDelivery({ restaurant, destination: near, isHoliday: false }))
-      .toEqual({ distance_km: 1.3, in_range: true, delivery_fee: 1200, eta_min: 26, eta_max: 36 });
-    expect(estimateDelivery({ restaurant, destination: far, isHoliday: false }).in_range).toBe(false);
+      .toEqual({ distance_km: 1.3, delivery_fee: 1200, eta_min: 26, eta_max: 36 });
   });
 });
 
