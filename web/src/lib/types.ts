@@ -164,7 +164,7 @@ export interface Order {
     id?: number;
     name: string;
     phone?: string | null;
-    vehicle: 'bicicleta' | 'scooter';
+    vehicle: 'bicicleta' | 'scooter' | 'moto';
     location?: { lat: number; lng: number; at: string } | null;
   } | null;
   rating: { courier_stars?: number; restaurant_stars?: number; comment?: string | null } | null;
@@ -191,7 +191,7 @@ export interface CourierProfile {
   email: string;
   phone: string | null;
   status: AccountStatus;
-  vehicle: 'bicicleta' | 'scooter';
+  vehicle: 'bicicleta' | 'scooter' | 'moto';
   availability: 'offline' | 'available' | 'busy';
   warnings_count: number;
   approved_at: string | null;

@@ -132,6 +132,7 @@ fun RegisterScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     VehicleChip("Bicicleta", vehiculo == "bicicleta") { vehiculo = "bicicleta" }
                     VehicleChip("Scooter", vehiculo == "scooter") { vehiculo = "scooter" }
+                    VehicleChip("Moto", vehiculo == "moto") { vehiculo = "moto" }
                 }
                 Spacer(Modifier.height(12.dp))
             }

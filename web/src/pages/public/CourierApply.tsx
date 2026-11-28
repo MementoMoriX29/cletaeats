@@ -13,14 +13,14 @@ import { PasswordInput } from './PasswordInput';
 const BENEFITS = [
   { Icon: HandCoins, title: 'Ganás por cada entrega', text: 'La tarifa de envío completa y el 100 % de las propinas.' },
   { Icon: CalendarClock, title: 'Vos decidís cuándo', text: 'Te conectás cuando querés y tomás los pedidos que te sirven.' },
-  { Icon: Bike, title: 'En bici o scooter', text: 'Vos elegís qué pedidos tomar según la distancia.' },
+  { Icon: Bike, title: 'En bici, scooter o moto', text: 'Vos elegís qué pedidos tomar según la distancia.' },
 ];
 
 export default function CourierApply() {
   const { user, applyAsCourier } = useAuth();
   const navigate = useNavigate();
   const [values, setValues] = useState({ name: '', national_id: '', email: '', phone: '', password: '' });
-  const [vehicle, setVehicle] = useState<'bicicleta' | 'scooter'>('bicicleta');
+  const [vehicle, setVehicle] = useState<'bicicleta' | 'scooter' | 'moto'>('bicicleta');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,7 +54,7 @@ export default function CourierApply() {
       <main className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-8 lg:grid-cols-[1fr_420px] lg:pt-16">
         <section>
           <h1 className="max-w-xl font-wide text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
-            Repartí en Heredia con tu bici
+            Repartí en Heredia cuando querás
           </h1>
           <p className="mt-4 max-w-lg text-lg text-ink-2">
             Llevá pedidos de restaurantes de tu zona y cobrá cada semana. Sin horarios fijos.
@@ -82,7 +82,7 @@ export default function CourierApply() {
             <div>
               <p className="mb-1.5 text-sm font-semibold">Vehículo</p>
               <Segmented label="Vehículo" value={vehicle} onChange={setVehicle}
-                options={[{ value: 'bicicleta', label: 'Bicicleta' }, { value: 'scooter', label: 'Scooter' }]} />
+                options={[{ value: 'bicicleta', label: 'Bicicleta' }, { value: 'scooter', label: 'Scooter' }, { value: 'moto', label: 'Moto' }]} />
             </div>
             <Field label="Correo" error={errors.email}>
               {(props) => <Input {...props} type="email" autoComplete="email" value={values.email} onChange={set('email')} />}

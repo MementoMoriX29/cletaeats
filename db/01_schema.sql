@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS account (
 CREATE TABLE IF NOT EXISTS courier (
   account_id     INT PRIMARY KEY,
   national_id    VARCHAR(20) NOT NULL,
-  vehicle        ENUM('bicicleta','scooter') NOT NULL DEFAULT 'bicicleta',
+  vehicle        ENUM('bicicleta','scooter','moto') NOT NULL DEFAULT 'bicicleta',
   availability   ENUM('offline','available','busy') NOT NULL DEFAULT 'offline',
   last_lat       DECIMAL(10,7) NULL,
   last_lng       DECIMAL(10,7) NULL,

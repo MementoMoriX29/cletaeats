@@ -58,7 +58,7 @@ const registerCourier = z.object({
   phone,
   password,
   national_id: nationalId,
-  vehicle: z.enum(['bicicleta', 'scooter'], { error: 'Elegí bicicleta o scooter' }).default('bicicleta'),
+  vehicle: z.enum(['bicicleta', 'scooter', 'moto'], { error: 'Elegí bicicleta, scooter o moto' }).default('bicicleta'),
 });
 
 const updateProfile = z.object({ name, phone });

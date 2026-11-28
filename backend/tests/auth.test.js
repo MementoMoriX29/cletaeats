@@ -72,7 +72,7 @@ describe('solicitud de repartidor', () => {
   test('queda pendiente: ve el estado de su solicitud pero no puede tomar pedidos', async () => {
     const res = await api().post('/api/auth/register-courier').send({
       name: 'Diego Prueba Mora', email: unique('repartidor'), phone: uniquePhone(), password: DEMO_PASSWORD,
-      national_id: '1-1111-2222', vehicle: 'scooter',
+      national_id: '1-1111-2222', vehicle: 'moto',
     });
     expect(res.status).toBe(201);
     expect(res.body.user).toMatchObject({ role: 'courier', status: 'pending' });
@@ -80,7 +80,7 @@ describe('solicitud de repartidor', () => {
 
     const me = await api().get('/api/courier/me').set(auth(token));
     expect(me.status).toBe(200);
-    expect(me.body.profile).toMatchObject({ status: 'pending', vehicle: 'scooter', availability: 'offline' });
+    expect(me.body.profile).toMatchObject({ status: 'pending', vehicle: 'moto', availability: 'offline' });
 
     expect((await api().get('/api/courier/offers').set(auth(token))).status).toBe(403);
     expect((await api().put('/api/courier/availability').set(auth(token)).send({ online: true })).status).toBe(403);

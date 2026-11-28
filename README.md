@@ -2,7 +2,7 @@
 
 # CletaEats
 
-**App de delivery de comida para Heredia, Costa Rica: clientes, restaurantes, repartidores en bici y soporte, con los pedidos y la ubicación del repartidor en tiempo real.**
+**App de delivery de comida para Heredia, Costa Rica: clientes, restaurantes, repartidores (bici, scooter o moto) y soporte, con los pedidos y la ubicación del repartidor en tiempo real.**
 
 [![CI](https://github.com/MementoMoriX29/cletaeats/actions/workflows/ci.yml/badge.svg)](https://github.com/MementoMoriX29/cletaeats/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/MementoMoriX29/cletaeats/actions/workflows/codeql.yml/badge.svg)](https://github.com/MementoMoriX29/cletaeats/actions/workflows/codeql.yml)

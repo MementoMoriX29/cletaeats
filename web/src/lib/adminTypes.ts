@@ -46,7 +46,7 @@ export interface AdminCourier {
   phone: string | null;
   status: AccountStatus;
   national_id: string;
-  vehicle: 'bicicleta' | 'scooter';
+  vehicle: 'bicicleta' | 'scooter' | 'moto';
   availability: 'offline' | 'available' | 'busy';
   warnings_count: number;
   deliveries: number;

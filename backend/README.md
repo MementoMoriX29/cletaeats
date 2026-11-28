@@ -107,7 +107,7 @@ Los errores siempre tienen la misma forma. `fields` aparece cuando hay datos inv
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | `POST` | `/auth/register` | Público | Cuenta de cliente: `name`, `email`, `phone`, `password`. Devuelve `{ token, user }`. |
-| `POST` | `/auth/register-courier` | Público | Solicitud de repartidor: además `national_id` y `vehicle` (`bicicleta` · `scooter`). Queda `pending`. |
+| `POST` | `/auth/register-courier` | Público | Solicitud de repartidor: además `national_id` y `vehicle` (`bicicleta` · `scooter` · `moto`). Queda `pending`. |
 | `POST` | `/auth/login` | Público | `email`, `password`. Un solo login: el rol sale de la cuenta. |
 | `GET` `PUT` | `/me` | con sesión | Datos de la cuenta; se pueden cambiar `name` y `phone`. |
 | `PUT` | `/me/password` | con sesión | Cambia la contraseña, cierra las demás sesiones y devuelve una nueva. |

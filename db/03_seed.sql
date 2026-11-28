@@ -69,7 +69,7 @@ INSERT INTO courier (account_id, national_id, vehicle, availability, last_lat, l
 (31, '303330333', 'bicicleta', 'offline', 9.9985000,  -84.1172000, NOW(), NOW() - INTERVAL 120 DAY),
 (32, '404440444', 'scooter',   'offline', 10.0008000, -84.1115000, NOW(), NOW() - INTERVAL 95 DAY),
 (33, '112340567', 'bicicleta', 'offline', 9.9870000,  -84.1300000, NOW(), NOW() - INTERVAL 60 DAY),
-(34, '113450678', 'scooter',   'offline', 9.9940000,  -84.1000000, NOW(), NOW() - INTERVAL 45 DAY),
+(34, '113450678', 'moto',      'offline', 9.9940000,  -84.1000000, NOW(), NOW() - INTERVAL 45 DAY),
 (35, '114560789', 'bicicleta', 'offline', NULL, NULL, NULL, NULL),
 (36, '115670890', 'scooter',   'offline', NULL, NULL, NULL, NULL)
 ON DUPLICATE KEY UPDATE account_id = account_id;

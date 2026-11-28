@@ -17,7 +17,7 @@ export interface RegisterInput {
 
 export interface CourierApplication extends RegisterInput {
   national_id: string;
-  vehicle: 'bicicleta' | 'scooter';
+  vehicle: 'bicicleta' | 'scooter' | 'moto';
 }
 
 interface AuthValue {

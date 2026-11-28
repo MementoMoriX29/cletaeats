@@ -25,7 +25,7 @@ data class CourierApplicationRequest(
     val phone: String,
     val password: String,
     @SerializedName("national_id") val nationalId: String,
-    val vehicle: String        // "bicicleta" | "scooter"
+    val vehicle: String        // "bicicleta" | "scooter" | "moto"
 )
 
 // PUT /me
