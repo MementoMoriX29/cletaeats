@@ -43,17 +43,21 @@ export const homeFor = (user: User) => {
   return user.courier && readMode() === 'courier' ? '/repartidor' : '/';
 };
 
-// A dónde puede volver cada cuenta después de ingresar o registrarse (?next=…). Solo rutas propias de su rol;
-// /repartidor también cubre /repartidores (la solicitud para repartir).
+// A dónde puede volver cada cuenta después de ingresar o registrarse (?next=…). Solo rutas propias de su rol.
+// El modo repartidor (/repartidor) solo si la persona ya tiene ese perfil; si no, va a su inicio normal.
+// La solicitud (/repartidores) sí, porque quien llegó desde ahí quiere terminarla.
 export const allowedNext = (user: User, next: string | null) => {
   if (!next?.startsWith('/') || next.startsWith('//')) return null;
   const prefixes: Record<User['role'], string[]> = {
-    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante', '/repartidor'],
+    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante', '/repartidores', ...(user.courier ? ['/repartidor'] : [])],
     restaurant: ['/negocio'],
     admin: ['/admin'],
   };
   return prefixes[user.role].some((prefix) => next.startsWith(prefix)) ? next : null;
 };
+
+// El ingreso o el registro empezó en la página para repartir
+export const fromCourierApply = (next: string | null) => next?.startsWith('/repartidores') ?? false;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();

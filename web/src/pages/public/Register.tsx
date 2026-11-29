@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { allowedNext, homeFor, useAuth } from '../../context/AuthContext';
+import { allowedNext, fromCourierApply, homeFor, useAuth } from '../../context/AuthContext';
 import { errorMessage, fieldErrors } from '../../lib/api';
 import { Field, Input } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
@@ -40,7 +40,7 @@ export default function Register() {
   return (
     <AuthShell
       title="Creá tu cuenta"
-      subtitle={next?.startsWith('/repartidor')
+      subtitle={fromCourierApply(next)
         ? 'Con esta cuenta pedís comida y, cuando soporte apruebe tu solicitud, también repartís.'
         : 'Para pedir y seguir tus pedidos en tiempo real.'}
       footer={<p>¿Ya tenés cuenta? <Link to={`/ingresar${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-700 underline underline-offset-2">Ingresá</Link></p>}

@@ -1,7 +1,7 @@
 // Un solo login para clientes, restaurantes, repartidores y soporte: el rol sale de la cuenta.
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { allowedNext, homeFor, useAuth } from '../../context/AuthContext';
+import { allowedNext, fromCourierApply, homeFor, useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { DEMO } from '../../lib/demo';
 import { Field, Input } from '../../components/ui/Field';
@@ -43,7 +43,7 @@ export default function Login() {
   return (
     <AuthShell
       title="Ingresá a tu cuenta"
-      subtitle={next?.startsWith('/repartidor') ? 'Usá la misma cuenta con la que pedís comida. Después completás tu solicitud para repartir.' : undefined}
+      subtitle={fromCourierApply(next) ? 'Usá la misma cuenta con la que pedís comida. Después completás tu solicitud para repartir.' : undefined}
       footer={(
         <>
           <p>¿No tenés cuenta? <Link to={`/registro${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-700 underline underline-offset-2">Creá una</Link></p>

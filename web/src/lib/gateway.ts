@@ -20,6 +20,10 @@ export const detectBrand = (digits: string): CardBrand | null => {
   return null;
 };
 
+// Largo del número según la marca: American Express usa 15 dígitos; Visa y Mastercard, 16.
+// (El estándar admite hasta 19, pero las tarjetas que se usan aquí son de 15 o 16; el campo no deja escribir de más.)
+export const cardLength = (brand: CardBrand | null) => (brand === 'amex' ? 15 : 16);
+
 // Algoritmo de Luhn: detecta errores de digitación
 const passesLuhn = (digits: string) => {
   let sum = 0;
@@ -36,7 +40,8 @@ const passesLuhn = (digits: string) => {
 
 // 4242 4242 4242 4242 (o 3782 822463 10005 para American Express)
 export const formatCardNumber = (value: string) => {
-  const digits = digitsOnly(value).slice(0, 19);
+  const raw = digitsOnly(value);
+  const digits = raw.slice(0, cardLength(detectBrand(raw)));
   if (detectBrand(digits) === 'amex') {
     return [digits.slice(0, 4), digits.slice(4, 10), digits.slice(10, 15)].filter(Boolean).join(' ');
   }
@@ -53,7 +58,7 @@ export const validateCard = (card: CardInput, now = new Date()) => {
   const digits = digitsOnly(card.number);
   const brand = detectBrand(digits);
   if (!brand) errors.number = 'Aceptamos Visa, Mastercard y American Express';
-  else if (digits.length < 15 || !passesLuhn(digits)) errors.number = 'Revisá el número de la tarjeta';
+  else if (digits.length !== cardLength(brand) || !passesLuhn(digits)) errors.number = 'Revisá el número de la tarjeta';
 
   const [month, year] = card.expiry.split('/').map(Number);
   const endOfMonth = new Date(2000 + (year || 0), month || 0, 1);
