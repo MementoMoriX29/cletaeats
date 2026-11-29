@@ -51,14 +51,19 @@ describe('cotización', () => {
     expect(res.body.delivery).toMatchObject({ line: 'Mercedes Norte, 200 m norte de la plaza' });
   });
 
-  test('lejos también se entrega: el envío se cobra por distancia', async () => {
-    const res = await post(client.token, 'quote', {
+  test('fuera del radio de entrega se cotiza, pero no se puede pedir', async () => {
+    const far = {
       restaurant_id: 1, items: [{ product_id: 103, quantity: 1 }],
       delivery: { line: 'Cartago centro, frente a la Basílica', ...PLACES.cartago },
-    });
+    };
+    const res = await post(client.token, 'quote', far);
     expect(res.status).toBe(200);
-    expect(res.body.distance_km).toBeGreaterThan(20);
-    expect(res.body.delivery_fee).toBeGreaterThan(7000);
+    expect(res.body.distance_km).toBeGreaterThan(15);
+    expect(res.body.in_range).toBe(false);
+
+    const order = await api().post('/api/orders').set(auth(client.token)).send({ ...far, payment: { method: 'cash' } });
+    expect(order.status).toBe(409);
+    expect(order.body.code).toBe('OUT_OF_RANGE');
   });
 
   test('productos agotados o de otro restaurante: hay que revisar el carrito', async () => {

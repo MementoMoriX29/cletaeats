@@ -30,6 +30,7 @@ export interface Rating {
 
 export interface DeliveryEstimate {
   distance_km: number;
+  in_range: boolean;
   delivery_fee: number;
   eta_min: number;
   eta_max: number;
@@ -105,6 +106,7 @@ export interface Quote {
   delivery: { line: string; details: string | null; lat: number; lng: number };
   items: QuoteItem[];
   distance_km: number;
+  in_range: boolean;
   subtotal: number;
   iva_included: number;
   delivery_fee: number;

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bike, Clock, MapPin, Plus, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { get } from '../../lib/api';
-import { money } from '../../lib/format';
+import { km, money } from '../../lib/format';
 import type { MenuProduct, RestaurantDetail } from '../../lib/types';
 import { useCart } from '../../context/CartContext';
 import { useDeliveryLocation } from '../../context/LocationContext';
@@ -89,7 +89,8 @@ export default function Store() {
     );
   }
 
-  const canOrder = restaurant.is_open;
+  const outOfRange = restaurant.delivery?.in_range === false;
+  const canOrder = restaurant.is_open && !outOfRange;
   const inThisCart = cart.restaurant?.id === restaurant.id && cart.count > 0;
   const ref = { id: restaurant.id, name: restaurant.name };
 
@@ -124,7 +125,8 @@ export default function Store() {
 
             <div className="mt-4 flex flex-wrap gap-2">
               {!restaurant.is_open && <Badge tone="danger">Cerrado ahora</Badge>}
-              {restaurant.delivery && (
+              {outOfRange && <Badge tone="danger">Fuera de tu zona</Badge>}
+              {restaurant.delivery && !outOfRange && (
                 <>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-sm font-semibold">
                     <Clock className="h-4 w-4" aria-hidden="true" />{restaurant.delivery.eta_min}–{restaurant.delivery.eta_max} min
@@ -135,6 +137,12 @@ export default function Store() {
                 </>
               )}
             </div>
+
+            {outOfRange && restaurant.delivery && (
+              <p className="mt-3 max-w-2xl rounded-lg bg-canvas px-3 py-2 text-sm text-ink-2">
+                Queda a {km(restaurant.delivery.distance_km)} de tu dirección y entregamos hasta 15 km. Elegí una dirección más cerca para pedir acá.
+              </p>
+            )}
 
             <nav aria-label="Secciones del menú" className="sticky top-16 z-30 -mx-4 mt-6 border-b border-line bg-white/95 px-4 backdrop-blur md:top-16">
               <div className="flex gap-1 overflow-x-auto py-2 scrollbar-none">

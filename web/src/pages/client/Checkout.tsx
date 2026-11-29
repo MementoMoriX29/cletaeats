@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Banknote, Check, CreditCard, Lock, MapPin, Plus, ShoppingBag, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { errorBody, errorCode, errorMessage, post } from '../../lib/api';
-import { money } from '../../lib/format';
+import { km, money } from '../../lib/format';
 import { DEMO, DEMO_CARD } from '../../lib/demo';
 import {
   CardDeclinedError, detectBrand, digitsOnly, formatCardNumber, formatExpiry, tokenizeCard, validateCard, type CardInput,
@@ -166,6 +166,7 @@ export default function Checkout() {
 
   const data = quote.data;
   const closed = data && !data.restaurant.is_open;
+  const outOfRange = data && !data.in_range;
   const cardBrand = detectBrand(digitsOnly(card.number));
   const cashOptions = data ? [...new Set([data.total, ...[5000, 10000, 20000].map((step) => Math.ceil(data.total / step) * step)])].slice(0, 4) : [];
   // El monto elegido deja de valer si el total sube por encima (al agregar propina, por ejemplo)
@@ -347,9 +348,14 @@ export default function Checkout() {
               )}
             </div>
             {closed && <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">El restaurante cerró. Podés pedir más tarde.</p>}
+            {!closed && outOfRange && (
+              <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">
+                Esta dirección queda a {km(data.distance_km)} del restaurante y entregamos hasta 15 km. Elegí una dirección más cerca.
+              </p>
+            )}
             {formError && <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">{formError}</p>}
             <Button block size="lg" className="mt-4 justify-between px-5" onClick={submit}
-              disabled={!data || closed || quote.isFetching} loading={placeOrder.isPending}
+              disabled={!data || closed || outOfRange || quote.isFetching} loading={placeOrder.isPending}
               icon={placeOrder.isPending ? undefined : <Check className="h-5 w-5" />}>
               <span className="flex-1 text-left">{placeOrder.isPending && method === 'card' ? 'Procesando pago' : 'Hacer pedido'}</span>
               {data && <span className="money">{money(data.total)}</span>}

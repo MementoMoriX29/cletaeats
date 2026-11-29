@@ -12,6 +12,8 @@ data class RatingDto(
 
 data class DeliveryEstimateDto(
     @SerializedName("distance_km") val distanceKm: Double,
+    // Más allá del radio de entrega el restaurante se ve, pero no se puede pedir
+    @SerializedName("in_range") val inRange: Boolean? = null,
     @SerializedName("delivery_fee") val deliveryFee: Int,
     @SerializedName("eta_min") val etaMin: Int,
     @SerializedName("eta_max") val etaMax: Int

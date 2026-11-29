@@ -73,7 +73,7 @@ Los repartidores ven el pedido apenas el restaurante lo acepta, para llegar just
 | Tema | Regla |
 |---|---|
 | **Precio** | Lo calcula siempre el servidor con los productos y la dirección; el navegador solo elige. Los precios del menú incluyen IVA (13 %), como se muestran al consumidor en Costa Rica. |
-| **Envío** | ₡700 + ₡350 por km de recorrido (distancia en línea recta × 1,3 por las calles), redondeado a ₡50. En feriados nacionales sube 25 %. Sin radio máximo: entre más lejos, más caro y más largo el tiempo estimado. |
+| **Envío** | ₡700 + ₡350 por km de recorrido (distancia en línea recta × 1,3 por las calles), redondeado a ₡50. En feriados nacionales sube 25 %. Se entrega hasta 15 km: los restaurantes más lejanos se ven al final como «Fuera de tu zona» y no se puede pedir en ellos. |
 | **Tarifa de servicio** | 5 % del subtotal, con mínimo de ₡250 y máximo de ₡1 500. |
 | **Propina** | Opcional; el 100 % es para el repartidor, igual que el envío. |
 | **Pagos** | Tarjeta: se valida y se convierte en un token en el navegador; al servidor solo llegan el token, la marca y los últimos 4 dígitos. SINPE Móvil: el cliente indica el comprobante y queda pagado cuando el restaurante acepta. Efectivo: el repartidor ve cuánto cobrar y el vuelto. En la demo los pagos son simulados. |

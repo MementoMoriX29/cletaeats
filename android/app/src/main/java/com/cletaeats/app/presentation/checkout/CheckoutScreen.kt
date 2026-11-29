@@ -75,6 +75,7 @@ import com.cletaeats.app.presentation.components.PriceBreakdown
 import com.cletaeats.app.presentation.components.SectionTitle
 import com.cletaeats.app.presentation.components.Skeleton
 import com.cletaeats.app.presentation.components.TextLink
+import com.cletaeats.app.presentation.components.km
 import com.cletaeats.app.presentation.components.money
 import com.cletaeats.app.ui.icons.Lucide
 import com.cletaeats.app.ui.theme.Brand50
@@ -471,6 +472,7 @@ private fun Summary(
     val shape = RoundedCornerShape(16.dp)
     val data = quote.quote
     val closed = data != null && !data.restaurant.isOpen
+    val outOfRange = data?.inRange == false
     Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, Line, shape).padding(20.dp)) {
         SectionTitle("Resumen")
         cartContent()
@@ -506,11 +508,17 @@ private fun Summary(
             else -> Text("Elegí la dirección de entrega para calcular el envío.", style = MaterialTheme.typography.bodyMedium, color = Ink2)
         }
         if (closed) Notice("El restaurante cerró. Podés pedir más tarde.", Modifier.padding(top = 12.dp))
+        else if (outOfRange && data != null) {
+            Notice(
+                "Esta dirección queda a ${km(data.distanceKm)} del restaurante y entregamos hasta 15 km. Elegí una dirección más cerca.",
+                Modifier.padding(top = 12.dp)
+            )
+        }
         formError?.let { Notice(it, Modifier.padding(top = 12.dp)) }
         CletaButton(
             onClick = onPlace,
             size = ButtonSize.Lg,
-            enabled = data != null && !closed && !quote.loading,
+            enabled = data != null && !closed && !outOfRange && !quote.loading,
             loading = placing,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 16.dp).fillMaxWidth()

@@ -82,6 +82,7 @@ import com.cletaeats.app.presentation.components.RatingLabel
 import com.cletaeats.app.presentation.components.Skeleton
 import com.cletaeats.app.presentation.components.TextLink
 import com.cletaeats.app.presentation.components.WheelMark
+import com.cletaeats.app.presentation.components.km
 import com.cletaeats.app.presentation.components.money
 import com.cletaeats.app.ui.icons.Lucide
 import com.cletaeats.app.ui.theme.Archivo
@@ -359,12 +360,13 @@ private fun Heading(text: String, showAll: Boolean, onShowAll: () -> Unit) {
 @Composable
 private fun RestaurantTile(restaurant: RestaurantDto, modifier: Modifier, onClick: () -> Unit) {
     val closed = !restaurant.isOpen
+    val outOfRange = restaurant.delivery?.inRange == false
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
-            Cover(restaurant.name, restaurant.category, restaurant.imageUrl, Modifier.fillMaxSize(), muted = closed)
-            if (closed) {
+            Cover(restaurant.name, restaurant.category, restaurant.imageUrl, Modifier.fillMaxSize(), muted = closed || outOfRange)
+            if (closed || outOfRange) {
                 Text(
-                    "Cerrado ahora",
+                    if (outOfRange) "Fuera de tu zona" else "Cerrado ahora",
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = Ink,
                     modifier = Modifier
@@ -385,7 +387,9 @@ private fun RestaurantTile(restaurant: RestaurantDto, modifier: Modifier, onClic
         Spacer(Modifier.height(2.dp))
         val delivery = restaurant.delivery
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (delivery != null) {
+            if (delivery != null && outOfRange) {
+                MetaItem(Lucide.MapPin, "A ${km(delivery.distanceKm)} de tu dirección")
+            } else if (delivery != null) {
                 MetaItem(Lucide.Clock, "${delivery.etaMin}–${delivery.etaMax} min")
                 MetaItem(Lucide.Bike, "Envío ${money(delivery.deliveryFee)}")
             } else {

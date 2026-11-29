@@ -77,6 +77,7 @@ import com.cletaeats.app.presentation.components.TextLink
 import com.cletaeats.app.presentation.components.Tone
 import com.cletaeats.app.presentation.components.coverForeground
 import com.cletaeats.app.presentation.components.initials
+import com.cletaeats.app.presentation.components.km
 import com.cletaeats.app.presentation.components.money
 import com.cletaeats.app.ui.icons.Lucide
 import com.cletaeats.app.ui.theme.ArchivoWide
@@ -235,7 +236,7 @@ private fun Menu(
                 ProductTile(
                     product = product,
                     quantity = quantities[product.id] ?: 0,
-                    enabled = restaurant.isOpen && product.available,
+                    enabled = restaurant.isOpen && restaurant.delivery?.inRange != false && product.available,
                     onAdd = { onAdd(product) },
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                 )
@@ -288,10 +289,21 @@ private fun Header(restaurant: RestaurantDetailDto, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!restaurant.isOpen) Badge("Cerrado ahora", tone = Tone.Danger, modifier = Modifier.align(Alignment.CenterVertically))
-                restaurant.delivery?.let { delivery ->
+                val delivery = restaurant.delivery
+                if (delivery?.inRange == false) {
+                    Badge("Fuera de tu zona", tone = Tone.Danger, modifier = Modifier.align(Alignment.CenterVertically))
+                } else if (delivery != null) {
                     InfoChip(Lucide.Clock, "${delivery.etaMin}–${delivery.etaMax} min")
                     InfoChip(Lucide.Bike, "Envío ${money(delivery.deliveryFee)}")
                 }
+            }
+            restaurant.delivery?.takeIf { it.inRange == false }?.let { delivery ->
+                Text(
+                    "Queda a ${km(delivery.distanceKm)} de tu dirección y entregamos hasta 15 km. Elegí una dirección más cerca para pedir acá.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink2,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             }
             Spacer(Modifier.height(16.dp))
         }

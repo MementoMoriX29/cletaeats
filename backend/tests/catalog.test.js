@@ -17,7 +17,15 @@ describe('catálogo', () => {
   test('con una ubicación agrega el costo de envío y el tiempo estimado', async () => {
     const res = await api().get('/api/restaurants').query(PLACES.mercedesNorte);
     const casona = res.body.find((r) => r.id === 1);
-    expect(casona.delivery).toEqual({ distance_km: 1.3, delivery_fee: expect.any(Number), eta_min: 26, eta_max: 36 });
+    expect(casona.delivery).toEqual({ distance_km: 1.3, in_range: true, delivery_fee: expect.any(Number), eta_min: 26, eta_max: 36 });
+  });
+
+  test('desde lejos, los restaurantes fuera del radio de entrega quedan al final', async () => {
+    const res = await api().get('/api/restaurants').query(PLACES.cartago);
+    expect(res.body.every((r) => r.delivery.in_range === false)).toBe(true);
+    const casona = (await api().get('/api/restaurants').query(PLACES.mercedesNorte)).body;
+    const firstUnavailable = casona.findIndex((r) => !r.is_open || !r.delivery.in_range);
+    expect(casona.slice(firstUnavailable).every((r) => !r.is_open || !r.delivery.in_range)).toBe(true);
   });
 
   test('busca por nombre de plato', async () => {

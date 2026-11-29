@@ -207,6 +207,10 @@ class CourierHomeViewModel(application: Application) : AndroidViewModel(applicat
         if (granted) syncTracking(force = true) else _gps.value = GpsStatus.Denied
     }
 
+    fun recheckLocationPermission() {
+        if (_gps.value == GpsStatus.Denied && hasLocationPermission(app)) syncTracking(force = true)
+    }
+
     // Conectado y con perfil activo: se escucha el GPS y se manda al servidor cada pocos segundos
     private fun syncTracking(force: Boolean = false) {
         val data = current()

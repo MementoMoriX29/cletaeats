@@ -53,8 +53,9 @@ module.exports = {
     const isHoliday = isCostaRicaHoliday();
     const restaurants = rows.map((row) => withEstimate(toRestaurant(row), destination, isHoliday));
 
-    // Primero los abiertos; si hay dirección, los más cercanos antes.
-    return restaurants.sort((a, b) => (a.is_open === b.is_open ? 0 : a.is_open ? -1 : 1)
+    // Primero los que pueden recibir el pedido (abiertos y dentro del radio); si hay dirección, los más cercanos antes.
+    const orderable = (r) => r.is_open && r.delivery?.in_range !== false;
+    return restaurants.sort((a, b) => Number(orderable(b)) - Number(orderable(a))
       || (a.delivery && b.delivery ? a.delivery.distance_km - b.delivery.distance_km : 0));
   },
 

@@ -37,18 +37,20 @@ describe('cotización', () => {
     expect(big.service_fee).toBe(1500);
   });
 
-  test('no hay radio máximo: lejos se cotiza igual, con envío y tiempo mayores', () => {
+  test('lejos se cotiza con envío y tiempo mayores, y fuera del radio de entrega queda marcado', () => {
     const nearQuote = calculateQuote({ restaurant, destination: near, items, isHoliday: false });
     const farQuote = calculateQuote({ restaurant, destination: far, items, isHoliday: false });
     expect(farQuote.distance_km).toBeGreaterThan(20);
     expect(farQuote.delivery_fee).toBe(Math.ceil((700 + 350 * farQuote.distance_km) / 50) * 50);
     expect(farQuote.delivery_fee).toBeGreaterThan(nearQuote.delivery_fee);
     expect(farQuote.eta_min).toBeGreaterThan(nearQuote.eta_min);
+    expect(nearQuote.in_range).toBe(true);
+    expect(farQuote.in_range).toBe(false);
   });
 
   test('la estimación para la lista de restaurantes trae distancia, envío y tiempo', () => {
     expect(estimateDelivery({ restaurant, destination: near, isHoliday: false }))
-      .toEqual({ distance_km: 1.3, delivery_fee: 1200, eta_min: 26, eta_max: 36 });
+      .toEqual({ distance_km: 1.3, in_range: true, delivery_fee: 1200, eta_min: 26, eta_max: 36 });
   });
 });
 

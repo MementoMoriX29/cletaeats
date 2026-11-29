@@ -238,6 +238,9 @@ const paymentFor = (payment, total) => {
 const createOrder = async (viewer, body) => {
   const { restaurant, destination, quote: result } = await buildQuote(viewer.id, body);
   if (!restaurant.is_open) throw conflict('El restaurante está cerrado en este momento', 'RESTAURANT_CLOSED');
+  if (!result.in_range) {
+    throw conflict(`Este restaurante está fuera de tu zona: entregamos hasta ${PRICING.maxDeliveryKm} km`, 'OUT_OF_RANGE');
+  }
   if (body.expected_total !== undefined && body.expected_total !== result.total) {
     throw conflict('El total de tu pedido cambió. Revisalo antes de confirmar.', 'TOTAL_CHANGED', {
       quote: result,

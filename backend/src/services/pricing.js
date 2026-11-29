@@ -14,6 +14,7 @@ const PRICING = {
   minutesPerKm: 4,         // ~15 km/h en ciudad
   handoffMinutes: 5,       // estacionar, entregar, cobrar
   maxTip: 10000,
+  maxDeliveryKm: 15,       // radio de entrega: más lejos no se reparte en bici o moto
 };
 
 const roundTo = (value, step) => Math.round(value / step) * step;
@@ -32,12 +33,15 @@ const etaRange = (prepMinutes, distanceKm) => {
   return { eta_min: min, eta_max: min + 10 };
 };
 
+const inRange = (distanceKm) => distanceKm <= PRICING.maxDeliveryKm;
+
 // Para la lista de restaurantes: cuánto costaría el envío a la dirección elegida y cuánto tardaría.
-// No hay radio máximo: entre más lejos, más caro el envío y más largo el tiempo estimado.
+// Más allá del radio de entrega el restaurante se muestra, pero no se puede pedir.
 const estimateDelivery = ({ restaurant, destination, isHoliday }) => {
   const distanceKm = roadDistanceKm(restaurant, destination);
   return {
     distance_km: distanceKm,
+    in_range: inRange(distanceKm),
     delivery_fee: deliveryFeeFor(distanceKm, isHoliday),
     ...etaRange(restaurant.prep_minutes, distanceKm),
   };
@@ -63,6 +67,7 @@ const calculateQuote = ({ restaurant, destination, items, isHoliday, tip = 0 }) 
   return {
     items: lines,
     distance_km: distanceKm,
+    in_range: inRange(distanceKm),
     subtotal,
     iva_included: ivaIncluded,
     delivery_fee: deliveryFee,

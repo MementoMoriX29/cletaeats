@@ -46,6 +46,7 @@ data class QuoteDto(
     val restaurant: QuoteRestaurantDto,
     val items: List<QuoteLineDto>,
     @SerializedName("distance_km") val distanceKm: Double,
+    @SerializedName("in_range") val inRange: Boolean? = null,
     val subtotal: Int,
     @SerializedName("iva_included") val ivaIncluded: Int,
     @SerializedName("delivery_fee") val deliveryFee: Int,

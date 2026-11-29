@@ -1,8 +1,12 @@
 package com.cletaeats.app.presentation.courier
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -56,6 +60,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cletaeats.app.BuildConfig
@@ -232,12 +238,29 @@ fun CourierHomeScreen(
     val position by viewModel.position.collectAsStateWithLifecycle()
     val simulating by viewModel.simulating.collectAsStateWithLifecycle()
 
-    // Al conectarse se pide la ubicación: sin ella no llegan pedidos cerca ni el cliente ve el punto en el mapa
+    // Al conectarse se pide la ubicación: sin ella no llegan pedidos cerca ni el cliente ve el punto en el mapa.
+    // Si se negó dos veces, Android ya no muestra el diálogo: entonces se abren los ajustes de la app.
+    var deniedForever by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        viewModel.onLocationPermission(granted.values.any { it })
+        val ok = granted.values.any { it }
+        val activity = context.findActivity()
+        deniedForever = !ok && activity != null &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION)
+        viewModel.onLocationPermission(ok)
     }
     val askLocation = {
-        permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        if (deniedForever) {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            )
+        } else {
+            permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    // Al volver de los ajustes con el permiso dado, se empieza a mandar la ubicación sin tocar nada más
+    LifecycleResumeEffect(Unit) {
+        viewModel.recheckLocationPermission()
+        onPauseOrDispose { }
     }
 
     val data = (dashboard as? UiState.Success)?.data
@@ -924,4 +947,10 @@ private fun Steps(email: String?) {
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
