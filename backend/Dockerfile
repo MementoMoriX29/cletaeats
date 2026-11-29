@@ -17,6 +17,8 @@ COPY backend/scripts ./backend/scripts
 COPY db ./db
 
 WORKDIR /app/backend
+# Carpeta de las fotos (en docker compose es un volumen); la única donde la API puede escribir
+RUN mkdir -p /app/backend/uploads && chown node:node /app/backend/uploads
 # Sin privilegios de root dentro del contenedor
 USER node
 EXPOSE 3000

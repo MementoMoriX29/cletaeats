@@ -15,6 +15,9 @@ node_modules/
 npm-debug.log*
 coverage/
 
+# Fotos que suben los restaurantes en desarrollo
+backend/uploads/
+
 # ── Web ──────────────────────────────────────────────────
 web/dist/
 

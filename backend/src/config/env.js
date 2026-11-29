@@ -1,6 +1,7 @@
 // Carga y valida las variables de entorno al arrancar.
 // Si falta algo obligatorio el proceso termina con un mensaje claro,
 // en lugar de fallar más tarde en la primera petición.
+const path = require('path');
 require('dotenv').config({ quiet: true });
 
 const required = ['DB_HOST', 'DB_USER', 'DB_NAME', 'JWT_SECRET'];
@@ -49,6 +50,9 @@ const env = {
 
   // Si el restaurante no acepta un pedido en este tiempo, se cancela solo y se reembolsa.
   pendingOrderTimeoutMin: number('PENDING_ORDER_TIMEOUT_MIN', 15),
+
+  // Carpeta de las fotos que suben los restaurantes (en Docker es un volumen). Se sirven en /api/uploads.
+  uploadsDir: path.resolve(process.env.UPLOADS_DIR ?? path.join(__dirname, '..', '..', 'uploads')),
 };
 
 module.exports = env;

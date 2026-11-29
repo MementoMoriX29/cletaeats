@@ -1,4 +1,4 @@
--- CletaEats · Procedimientos almacenados (versión 4)
+-- CletaEats · Procedimientos almacenados (versión 5)
 --
 -- La API no escribe SQL: cada operación llama a uno de estos procedimientos. Así las reglas que protegen
 -- los datos (en qué estado se puede aceptar un pedido, que un pedido tenga un solo repartidor, quién es
@@ -248,7 +248,7 @@ BEGIN
   LEFT JOIN v_restaurant_rating v ON v.restaurant_id = r.id
   WHERE r.id = p_id;
 
-  SELECT id, section, name, description, price, available, position
+  SELECT id, section, name, description, price, image_url, available, position
   FROM product
   WHERE restaurant_id = p_id AND deleted_at IS NULL
   ORDER BY position, id;
@@ -270,15 +270,29 @@ BEGIN
   WHERE r.owner_account_id = p_owner_id;
 END//
 
+-- La foto de portada no va aquí: se sube aparte (sp_restaurant_set_image).
 DROP PROCEDURE IF EXISTS sp_restaurant_update_settings//
 CREATE PROCEDURE sp_restaurant_update_settings(
-  IN p_id INT, IN p_description VARCHAR(300), IN p_phone VARCHAR(20), IN p_sinpe VARCHAR(20),
-  IN p_image VARCHAR(300), IN p_prep TINYINT)
+  IN p_id INT, IN p_description VARCHAR(300), IN p_phone VARCHAR(20), IN p_sinpe VARCHAR(20), IN p_prep TINYINT)
 BEGIN
   UPDATE restaurant
-     SET description = p_description, phone = p_phone, sinpe_phone = p_sinpe,
-         image_url = p_image, prep_minutes = p_prep
+     SET description = p_description, phone = p_phone, sinpe_phone = p_sinpe, prep_minutes = p_prep
    WHERE id = p_id;
+END//
+
+-- Fotos: la API guarda el archivo y aquí solo se anota su ruta (NULL para quitarla).
+DROP PROCEDURE IF EXISTS sp_restaurant_set_image//
+CREATE PROCEDURE sp_restaurant_set_image(IN p_id INT, IN p_url VARCHAR(300))
+BEGIN
+  UPDATE restaurant SET image_url = p_url WHERE id = p_id;
+END//
+
+DROP PROCEDURE IF EXISTS sp_product_set_image//
+CREATE PROCEDURE sp_product_set_image(IN p_id INT, IN p_restaurant_id INT, IN p_url VARCHAR(300))
+BEGIN
+  UPDATE product SET image_url = p_url
+   WHERE id = p_id AND restaurant_id = p_restaurant_id AND deleted_at IS NULL;
+  CALL sp_product_get(p_id, p_restaurant_id);
 END//
 
 -- El restaurante abre y cierra su tienda; si la solicitud no está aprobada o soporte lo deshabilitó, no puede abrir.
@@ -312,7 +326,7 @@ END//
 DROP PROCEDURE IF EXISTS sp_product_get//
 CREATE PROCEDURE sp_product_get(IN p_id INT, IN p_restaurant_id INT)
 BEGIN
-  SELECT id, section, name, description, price, available, position
+  SELECT id, section, name, description, price, image_url, available, position
   FROM product
   WHERE id = p_id AND restaurant_id = p_restaurant_id AND deleted_at IS NULL;
 END//
@@ -357,7 +371,7 @@ END//
 DROP PROCEDURE IF EXISTS sp_product_delete//
 CREATE PROCEDURE sp_product_delete(IN p_id INT, IN p_restaurant_id INT)
 BEGIN
-  UPDATE product SET deleted_at = NOW(), available = FALSE
+  UPDATE product SET deleted_at = NOW(), available = FALSE, image_url = NULL
    WHERE id = p_id AND restaurant_id = p_restaurant_id AND deleted_at IS NULL;
   SELECT ROW_COUNT() AS affected;
 END//

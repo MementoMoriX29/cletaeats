@@ -158,11 +158,6 @@ const restaurantSettings = z.object({
   description: optionalText(300),
   phone: optionalPhone,
   sinpe_phone: optionalPhone,
-  image_url: z.union([
-    z.url({ protocol: /^https$/, error: 'La imagen tiene que ser un enlace https' }).max(300),
-    z.literal('').transform(() => null),
-    z.null(),
-  ]).optional().transform((value) => value ?? null),
   prep_minutes: z.number().int().min(5).max(90),
 });
 

@@ -36,6 +36,7 @@ const groupMenu = (products) => {
       name: product.name,
       description: product.description,
       price: product.price,
+      image_url: product.image_url,
       available: product.available,
     });
   }

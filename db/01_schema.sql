@@ -1,4 +1,4 @@
--- CletaEats · Esquema (versión 4)
+-- CletaEats · Esquema (versión 5)
 -- MySQL 8.0+ (probado en MySQL 8.0 y compatible con HeatWave MySQL).
 -- Orden de ejecución: 01_schema.sql → 02_routines.sql → 03_seed.sql (se cargan con: cd backend && npm run db:setup)
 --
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS app_meta (
   meta_value VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO app_meta (meta_key, meta_value) VALUES ('schema_version', '4')
+INSERT INTO app_meta (meta_key, meta_value) VALUES ('schema_version', '5')
   ON DUPLICATE KEY UPDATE meta_value = meta_value;
 
 -- ─────────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS restaurant (
   lng              DECIMAL(10,7) NOT NULL,
   phone            VARCHAR(20)  NULL,
   sinpe_phone      VARCHAR(20)  NULL,               -- número de SINPE Móvil para recibir pagos
-  image_url        VARCHAR(300) NULL,
+  image_url        VARCHAR(300) NULL,               -- foto de portada subida por el restaurante (/api/uploads/…)
   prep_minutes     TINYINT UNSIGNED NOT NULL DEFAULT 20,
   is_open          BOOLEAN NOT NULL DEFAULT FALSE,   -- lo abre y cierra el restaurante
   active           BOOLEAN NOT NULL DEFAULT TRUE,    -- lo habilita o deshabilita el admin
@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS product (
   name          VARCHAR(80)  NOT NULL,
   description   VARCHAR(250) NULL,
   price         INT UNSIGNED NOT NULL,              -- colones, IVA incluido
+  image_url     VARCHAR(300) NULL,                  -- foto subida por el restaurante (/api/uploads/…)
   available     BOOLEAN NOT NULL DEFAULT TRUE,
   position      SMALLINT NOT NULL DEFAULT 0,
   deleted_at    TIMESTAMP NULL,                     -- borrado lógico: los pedidos viejos lo siguen referenciando

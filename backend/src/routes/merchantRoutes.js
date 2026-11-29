@@ -5,6 +5,7 @@ const schemas = require('../validation/schemas');
 const { validate } = require('../middleware/validate');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { parseId } = require('../utils/params');
+const { uploadImage } = require('../middleware/upload');
 
 const router = express.Router();
 router.use(authenticate, requireRole('restaurant'));
@@ -21,6 +22,15 @@ router.put('/store', validate(schemas.restaurantSettings), async (req, res) => {
 
 router.put('/store/open', validate(schemas.openStatus), async (req, res) => {
   res.json(await merchantService.setOpen(req.user, req.valid.body.is_open));
+});
+
+// Foto de portada: multipart/form-data con el campo "image" (JPG, PNG o WebP, máximo 5 MB)
+router.put('/store/image', uploadImage, async (req, res) => {
+  res.json(await merchantService.setStoreImage(req.user, req.file));
+});
+
+router.delete('/store/image', async (req, res) => {
+  res.json(await merchantService.setStoreImage(req.user, null));
 });
 
 // ?scope=active (por defecto) o history
@@ -42,6 +52,15 @@ router.put('/products/:id', validate(schemas.product), async (req, res) => {
 
 router.patch('/products/:id/availability', validate(schemas.productAvailability), async (req, res) => {
   res.json(await merchantService.setProductAvailable(req.user, productId(req), req.valid.body.available));
+});
+
+// Foto del plato (mismo formato que la portada)
+router.put('/products/:id/image', uploadImage, async (req, res) => {
+  res.json(await merchantService.setProductImage(req.user, productId(req), req.file));
+});
+
+router.delete('/products/:id/image', async (req, res) => {
+  res.json(await merchantService.setProductImage(req.user, productId(req), null));
 });
 
 router.delete('/products/:id', async (req, res) => {

@@ -3,6 +3,7 @@ const express = require('express');
 const cors    = require('cors');
 const helmet  = require('helmet');
 const db      = require('./config/db');
+const env     = require('./config/env');
 const { isAllowedOrigin } = require('./config/cors');
 
 const authRoutes       = require('./routes/authRoutes');
@@ -40,6 +41,24 @@ app.get(['/health', '/api/health'], async (_req, res) => {
     res.status(503).json({ status: 'error', service: 'CletaEats API', database: 'unreachable' });
   }
 });
+
+// Fotos subidas por los restaurantes. Solo se sirven nombres UUID .webp (los que genera la API), así que
+// se pueden guardar en caché para siempre. nosniff y una CSP vacía: aunque alguien lograra colar otro
+// contenido, el navegador no lo interpretaría como HTML ni ejecutaría nada.
+const UPLOADED_FILE = /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
+app.use('/api/uploads', (req, res, next) => (UPLOADED_FILE.test(req.path) ? next() : res.status(404).end()));
+app.use('/api/uploads', express.static(env.uploadsDir, {
+  index: false,
+  dotfiles: 'deny',
+  redirect: false,
+  immutable: true,
+  maxAge: '365d',
+  setHeaders: (res) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "default-src 'none'");
+  },
+}));
+app.use('/api/uploads', (_req, res) => res.status(404).json({ error: 'Foto no encontrada', code: 'NOT_FOUND' }));
 
 app.use('/api', apiLimiter);
 app.use('/api/auth',        authRoutes);

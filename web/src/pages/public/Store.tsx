@@ -22,6 +22,18 @@ import { initials } from '../../lib/format';
 
 const sectionId = (name: string) => `seccion-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}`;
 
+// Botón "+" (o la cantidad que ya está en el carrito). Sobre la foto va flotando en la esquina.
+function AddBadge({ quantity, floating = false }: { quantity: number; floating?: boolean }) {
+  return (
+    <span className={`flex h-9 shrink-0 items-center justify-center rounded-full font-bold transition-colors ${
+      floating ? 'absolute bottom-1.5 right-1.5 shadow-md' : 'self-end'} ${
+      quantity ? 'min-w-9 bg-ink px-2.5 text-sm text-white'
+        : `w-9 text-ink group-disabled:opacity-40 ${floating ? 'bg-white group-hover:bg-canvas' : 'bg-canvas group-hover:bg-line'}`}`}>
+      {quantity ? <span className="money">{quantity}</span> : <Plus className="h-5 w-5" aria-hidden="true" />}
+    </span>
+  );
+}
+
 function ProductTile({ product, quantity, disabled, onAdd }: { product: MenuProduct; quantity: number; disabled: boolean; onAdd: () => void }) {
   return (
     <button
@@ -39,12 +51,12 @@ function ProductTile({ product, quantity, disabled, onAdd }: { product: MenuProd
           {!product.available && <Badge>Agotado</Badge>}
         </span>
       </span>
-      {product.available && (
-        <span className={`flex h-9 shrink-0 items-center justify-center self-end rounded-full font-bold transition-colors ${
-          quantity ? 'min-w-9 bg-ink px-2.5 text-sm text-white' : 'w-9 bg-canvas text-ink group-hover:bg-line group-disabled:opacity-40'}`}>
-          {quantity ? <span className="money">{quantity}</span> : <Plus className="h-5 w-5" aria-hidden="true" />}
+      {product.image_url ? (
+        <span className="relative h-24 w-32 shrink-0 self-center overflow-hidden rounded-lg bg-canvas">
+          <img src={product.image_url} alt="" loading="lazy" className={`h-full w-full object-cover ${product.available ? '' : 'opacity-50 grayscale'}`} />
+          {product.available && <AddBadge quantity={quantity} floating />}
         </span>
-      )}
+      ) : product.available && <AddBadge quantity={quantity} />}
     </button>
   );
 }

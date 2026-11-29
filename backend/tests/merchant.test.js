@@ -33,15 +33,13 @@ describe('tienda', () => {
     expect(reopened.body.is_open).toBe(true);
   });
 
-  test('ajustes: la imagen tiene que ser https y el tiempo de preparación razonable', async () => {
+  test('ajustes: la foto no se puede poner con un enlace (solo subiéndola) y el tiempo de preparación es razonable', async () => {
     const base = { description: 'Pizza napolitana en horno de leña.', phone: '2260-2202', sinpe_phone: '8810-2202', prep_minutes: 20 };
-    expect((await api().put(store('/store')).set(auth(owner.token)).send({ ...base, image_url: 'http://x.test/a.jpg' })).status).toBe(400);
     expect((await api().put(store('/store')).set(auth(owner.token)).send({ ...base, prep_minutes: 300 })).status).toBe(400);
     const ok = await api().put(store('/store')).set(auth(owner.token))
-      .send({ ...base, image_url: 'https://images.example.com/forno.jpg', prep_minutes: 22 });
+      .send({ ...base, image_url: 'https://tracker.example.com/pixel.jpg', prep_minutes: 22 });
     expect(ok.status).toBe(200);
-    expect(ok.body).toMatchObject({ image_url: 'https://images.example.com/forno.jpg', prep_minutes: 22 });
-    await api().put(store('/store')).set(auth(owner.token)).send({ ...base, image_url: null }).expect(200);
+    expect(ok.body).toMatchObject({ image_url: null, prep_minutes: 22 });
   });
 });
 

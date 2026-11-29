@@ -58,3 +58,12 @@ export const patch = async <T,>(url: string, data?: unknown) => (await api.patch
 export const del = async (url: string) => {
   await api.delete(url);
 };
+// DELETE que devuelve el recurso actualizado (por ejemplo, al quitar una foto)
+export const delReturning = async <T,>(url: string) => (await api.delete<T>(url)).data;
+
+// Sube una foto como multipart/form-data en el campo "image". El servidor la valida y la procesa.
+export const uploadImage = async <T,>(url: string, file: File) => {
+  const form = new FormData();
+  form.append('image', file);
+  return (await api.put<T>(url, form, { timeout: 60000 })).data;
+};

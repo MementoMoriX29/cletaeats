@@ -72,6 +72,7 @@ npm run dev                        # http://localhost:3000/health
 | `JWT_EXPIRES_IN` | | Duración de la sesión. Por defecto `7d`; igual se puede revocar en cualquier momento (ver [SECURITY.md](../SECURITY.md)). |
 | `BCRYPT_ROUNDS` | | Costo de bcrypt. Por defecto 12. |
 | `PENDING_ORDER_TIMEOUT_MIN` | | Minutos que tiene el restaurante para aceptar un pedido. Por defecto 15. |
+| `UPLOADS_DIR` | | Carpeta de las fotos que suben los restaurantes. Por defecto `backend/uploads`; en Docker es el volumen `uploads`. |
 | `NODE_ENV`, `PORT` | | `production` desactiva el acceso desde `localhost` por CORS. Puerto por defecto: 3000. |
 
 ### Scripts
@@ -187,7 +188,8 @@ Solo un repartidor aprobado (`active`) puede conectarse y tomar pedidos.
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` `PUT` | `/store` | Su tienda y el resumen del día; ajustes (descripción, teléfonos, SINPE, foto `https`, tiempo de preparación) |
+| `GET` `PUT` | `/store` | Su tienda y el resumen del día; ajustes (descripción, teléfonos, SINPE, tiempo de preparación) |
+| `PUT` `DELETE` | `/store/image`, `/products/:id/image` | Foto de portada o de un plato: `multipart/form-data` con el campo `image` (JPG, PNG o WebP, máximo 5 MB). Se valida, se recorta (16:9 o 4:3) y se guarda como WebP sin metadatos. Se sirven en `/api/uploads/<uuid>.webp`. |
 | `PUT` | `/store/open` | Abrir o cerrar la tienda |
 | `GET` | `/orders?scope=history` | Pedidos en curso (por defecto) o terminados |
 | `GET` `POST` `PUT` `PATCH` `DELETE` | `/menu`, `/products`, `/products/:id`, `/products/:id/availability` | Menú: alta, edición, agotado y borrado (lógico: los pedidos viejos lo siguen mostrando) |
@@ -258,7 +260,7 @@ No hay radio máximo: la distancia solo cambia el precio del envío y el tiempo 
 
 ## Base de datos
 
-Los scripts están en [`/db`](../db): `01_schema.sql` (12 tablas y 2 vistas), `02_routines.sql` (66 procedimientos) y `03_seed.sql` (datos de demostración).
+Los scripts están en [`/db`](../db): `01_schema.sql` (12 tablas y 2 vistas), `02_routines.sql` (68 procedimientos) y `03_seed.sql` (datos de demostración).
 
 ```mermaid
 erDiagram

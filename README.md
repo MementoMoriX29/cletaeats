@@ -97,7 +97,7 @@ El tiempo real funciona como en las apps grandes: el servidor avisa por Socket.I
 | Parte | Tecnologías | Detalle |
 |---|---|---|
 | [`backend/`](backend) | Node.js 22, Express 5, Socket.IO, zod, JWT, bcrypt, helmet | API en capas (rutas → servicios → DAO), validación de entrada con zod. [README](backend/README.md) |
-| [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 66 procedimientos almacenados con transacciones y datos de demostración |
+| [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 68 procedimientos almacenados con transacciones y datos de demostración |
 | [`web/`](web) | React 19, TypeScript, Vite, Tailwind, TanStack Query, Leaflet, Recharts | Las cuatro secciones; mapas con OpenStreetMap. [README](web/README.md) |
 | [`android/`](android) | Kotlin, Jetpack Compose, Retrofit, Room, WorkManager | Cliente Android; inicio de sesión, registro y perfil ya usan la API nueva ([estado](android/README.md)) |
 
@@ -108,6 +108,7 @@ Resumen; el detalle, con la matriz de permisos y la relación con OWASP Top 10, 
 - **Control de acceso en el servidor**: cada pedido lo ven solo el cliente, el restaurante y el repartidor que participan, y soporte; para cualquier otra persona no existe (404). El canal de tiempo real aplica las mismas reglas.
 - **Sesiones que se pueden revocar**: cada petición revisa la cuenta. Una suspensión o un cambio de contraseña cierran las sesiones abiertas al instante.
 - **La tarjeta no llega al servidor**: solo el token de la pasarela, la marca y los últimos 4 dígitos.
+- **Fotos subidas sin riesgo**: el restaurante sube la portada y las fotos de sus platos; el servidor acepta solo JPG, PNG o WebP de hasta 5 MB, decodifica cada archivo (si no es una imagen real, lo rechaza), lo recorta y lo vuelve a codificar como WebP sin metadatos (adiós EXIF con GPS), y lo guarda con un nombre aleatorio. Se sirven con `nosniff` y una CSP vacía.
 - **El dinero lo calcula el servidor**: precios, envío, tarifa, IVA y reembolsos; si el total cambió desde que el cliente lo vio, se le avisa en lugar de cobrar otro monto.
 - **Evidencia en CI**: tests de permisos y de carreras contra MySQL real, CodeQL, gitleaks, `npm audit` y Dependabot.
 

@@ -5,6 +5,7 @@ const orderDao = require('../dao/orderDao');
 const { ownRestaurant, shortName } = require('./orderService');
 const { groupMenu } = require('./catalogService');
 const { startOfDayCR } = require('../utils/time');
+const imageService = require('./imageService');
 const { notFound } = require('../utils/errors');
 
 const toStore = (row) => ({
@@ -32,6 +33,7 @@ const toProduct = (row) => ({
   name: row.name,
   description: row.description,
   price: row.price,
+  image_url: row.image_url,
   available: row.available,
 });
 
@@ -119,6 +121,28 @@ module.exports = {
 
   async deleteProduct(viewer, id) {
     const restaurant = await ownRestaurant(viewer);
-    if (!(await productDao.remove(id, restaurant.id))) throw notFound('Producto no encontrado');
+    const product = await productDao.get(id, restaurant.id);
+    if (!product || !(await productDao.remove(id, restaurant.id))) throw notFound('Producto no encontrado');
+    await imageService.remove(product.image_url);
+  },
+
+  // ── Fotos ────────────────────────────────────────────────
+  // Se guarda la foto nueva, se anota en la base y recién entonces se borra la anterior.
+  async setStoreImage(viewer, file) {
+    const restaurant = await ownRestaurant(viewer);
+    const url = file ? await imageService.save(file.buffer, 'cover') : null;
+    await restaurantDao.setImage(restaurant.id, url);
+    await imageService.remove(restaurant.image_url);
+    return this.getStore(viewer);
+  },
+
+  async setProductImage(viewer, id, file) {
+    const restaurant = await ownRestaurant(viewer);
+    const product = await productDao.get(id, restaurant.id);
+    if (!product) throw notFound('Producto no encontrado');
+    const url = file ? await imageService.save(file.buffer, 'product') : null;
+    const row = await productDao.setImage(id, restaurant.id, url);
+    await imageService.remove(product.image_url);
+    return toProduct(row);
   },
 };

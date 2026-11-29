@@ -12,8 +12,9 @@ module.exports = {
 
   // Panel del restaurante
   getByOwner: (ownerId) => db.callOne('sp_restaurant_get_by_owner', [ownerId]),
-  updateSettings: (id, { description, phone, sinpe_phone, image_url, prep_minutes }) =>
-    db.callSets('sp_restaurant_update_settings', [id, description, phone, sinpe_phone, image_url, prep_minutes]),
+  updateSettings: (id, { description, phone, sinpe_phone, prep_minutes }) =>
+    db.callSets('sp_restaurant_update_settings', [id, description, phone, sinpe_phone, prep_minutes]),
+  setImage: (id, url) => db.callSets('sp_restaurant_set_image', [id, url]),
   setOpen: (id, isOpen) => db.callSets('sp_restaurant_set_open', [id, isOpen]),
   summary: (id, since) => db.callOne('sp_restaurant_summary', [id, since]),
 

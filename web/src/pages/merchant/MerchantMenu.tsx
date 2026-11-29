@@ -1,13 +1,14 @@
 // Menú del restaurante: productos por sección, precio y disponibilidad ("Agotado").
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { del, errorMessage, fieldErrors, get, patch, post, put } from '../../lib/api';
+import { del, delReturning, errorMessage, fieldErrors, get, patch, post, put, uploadImage } from '../../lib/api';
 import { money } from '../../lib/format';
 import type { MenuProduct, MenuSection } from '../../lib/types';
 import { Button, IconButton } from '../../components/ui/Button';
 import { Field, Input, TextArea } from '../../components/ui/Field';
+import { ImageUpload } from '../../components/ui/ImageUpload';
 import { Modal } from '../../components/ui/Modal';
 import { Switch } from '../../components/ui/Switch';
 import { PageSpinner } from '../../components/ui/Spinner';
@@ -30,10 +31,31 @@ function ProductDialog({ product, sections, open, onClose }: { product: MenuProd
     price: product ? String(product.price) : '',
     available: product?.available ?? true,
   }));
+  // Foto: si el producto ya existe se sube apenas se elige; si es nuevo, se sube después de crearlo
+  const [imageUrl, setImageUrl] = useState(product?.image_url ?? null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const photo = useMutation({
+    mutationFn: (file: File | null) => (file
+      ? uploadImage<MenuProduct>(`/merchant/products/${product!.id}/image`, file)
+      : delReturning<MenuProduct>(`/merchant/products/${product!.id}/image`)),
+    onSuccess: (updated) => {
+      setImageUrl(updated.image_url);
+      queryClient.invalidateQueries({ queryKey: ['menu'] });
+    },
+  });
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const body = { ...draft, description: draft.description || null, price: Number(draft.price) };
-      return product ? put<MenuProduct>(`/merchant/products/${product.id}`, body) : post<MenuProduct>('/merchant/products', body);
+      if (product) return put<MenuProduct>(`/merchant/products/${product.id}`, body);
+      const created = await post<MenuProduct>('/merchant/products', body);
+      if (pendingFile) {
+        try {
+          await uploadImage(`/merchant/products/${created.id}/image`, pendingFile);
+        } catch (error) {
+          toast.error(`El producto se guardó, pero la foto no: ${errorMessage(error)}`);
+        }
+      }
+      return created;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['menu'] });
@@ -52,6 +74,12 @@ function ProductDialog({ product, sections, open, onClose }: { product: MenuProd
       footer={<div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancelar</Button>
         <Button type="submit" form="product-form" loading={save.isPending}>Guardar</Button></div>}>
       <form id="product-form" onSubmit={submit} className="space-y-4" noValidate>
+        <ImageUpload label="Foto (opcional)" frameClass="aspect-[4/3] w-full max-w-[240px]"
+          hint="JPG, PNG o WebP de hasta 5 MB."
+          imageUrl={imageUrl} pendingFile={pendingFile} busy={photo.isPending} error={photo.isError ? errorMessage(photo.error) : null}
+          onSelect={(file) => (product ? photo.mutate(file) : setPendingFile(file))}
+          onRemove={() => (product ? photo.mutate(null) : setPendingFile(null))}
+          placeholder={<span className="flex h-full w-full items-center justify-center text-ink-3"><ImageIcon className="h-8 w-8" aria-hidden="true" /></span>} />
         <Field label="Sección del menú" hint="Por ejemplo: Platos fuertes, Bebidas, Postres." error={errors.section}>
           {(props) => (
             <>
@@ -131,6 +159,11 @@ export default function MerchantMenu() {
           <ul className="divide-y divide-line rounded-xl bg-white ring-1 ring-line">
             {section.products.map((product) => (
               <li key={product.id} className="flex items-center gap-4 px-4 py-3">
+                <span className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-canvas text-ink-3">
+                  {product.image_url
+                    ? <img src={product.image_url} alt="" loading="lazy" className={`h-full w-full object-cover ${product.available ? '' : 'opacity-50'}`} />
+                    : <ImageIcon className="h-5 w-5" aria-hidden="true" />}
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className={`font-semibold ${product.available ? '' : 'text-ink-3'}`}>{product.name}</p>
                   {product.description && <p className="truncate text-sm text-ink-2">{product.description}</p>}
