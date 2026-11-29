@@ -11,7 +11,7 @@ const path  = require('node:path');
 const mysql = require('mysql2/promise');
 const { seedHistory } = require('./seed-history');
 
-const SCHEMA_VERSION = '3';
+const SCHEMA_VERSION = '4';
 const SQL_DIR = process.env.DB_SQL_DIR ?? path.join(__dirname, '..', '..', 'db');
 
 const read = (file) => fs.readFileSync(path.join(SQL_DIR, file), 'utf8');

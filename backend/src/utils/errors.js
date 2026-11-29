@@ -28,6 +28,8 @@ const BUSINESS_ERRORS = {
   CART_CHANGED:              [409, 'Algunos productos cambiaron de precio o ya no están disponibles. Revisá tu carrito.'],
   RESTAURANT_NOT_FOUND:      [404, 'Restaurante no encontrado'],
   RESTAURANT_CLOSED:         [409, 'El restaurante está cerrado en este momento'],
+  RESTAURANT_PENDING:        [409, 'Tu restaurante está en revisión: vas a poder abrir cuando soporte lo apruebe.'],
+  RESTAURANT_ALREADY_REVIEWED: [409, 'Esa solicitud ya fue revisada'],
   RESTAURANT_DISABLED:       [409, 'El restaurante está deshabilitado. Contactá a soporte.'],
   MENU_EMPTY:                [409, 'Agregá al menos un producto disponible al menú antes de abrir la tienda.'],
   COURIER_NOT_FOUND:         [404, 'Repartidor no encontrado'],

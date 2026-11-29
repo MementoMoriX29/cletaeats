@@ -106,11 +106,16 @@ export default function AdminOverview() {
           options={[{ value: 7, label: '7 días' }, { value: 30, label: '30 días' }, { value: 90, label: '90 días' }]} />
       </div>
 
-      {(kpis.courier_applications > 0 || kpis.open_incidents > 0) && (
+      {(kpis.courier_applications > 0 || kpis.restaurant_applications > 0 || kpis.open_incidents > 0) && (
         <div className="flex flex-wrap gap-3">
           {kpis.courier_applications > 0 && (
             <Link to="/admin/repartidores" className="inline-flex items-center gap-2 rounded-full bg-accent-100 px-4 py-2 text-sm font-semibold text-accent-700 hover:underline">
               {kpis.courier_applications} {kpis.courier_applications === 1 ? 'solicitud de repartidor' : 'solicitudes de repartidor'} por revisar <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+          {kpis.restaurant_applications > 0 && (
+            <Link to="/admin/restaurantes" className="inline-flex items-center gap-2 rounded-full bg-accent-100 px-4 py-2 text-sm font-semibold text-accent-700 hover:underline">
+              {kpis.restaurant_applications} {kpis.restaurant_applications === 1 ? 'solicitud de restaurante' : 'solicitudes de restaurante'} por revisar <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
           {kpis.open_incidents > 0 && (

@@ -22,6 +22,7 @@ const Store = lazy(() => import('./pages/public/Store'));
 const Login = lazy(() => import('./pages/public/Login'));
 const Register = lazy(() => import('./pages/public/Register'));
 const CourierApply = lazy(() => import('./pages/public/CourierApply'));
+const RestaurantApply = lazy(() => import('./pages/public/RestaurantApply'));
 const NotFound = lazy(() => import('./pages/public/NotFound'));
 
 const Checkout = lazy(() => import('./pages/client/Checkout'));
@@ -83,6 +84,7 @@ function AppRoutes() {
         <Route path="ingresar" element={<Login />} />
         <Route path="registro" element={<Register />} />
         <Route path="repartidores" element={<CourierApply />} />
+        <Route path="afiliar-restaurante" element={<RestaurantApply />} />
 
         <Route path="repartidor" element={<RequireCourier><CourierLayout /></RequireCourier>}>
           <Route index element={<CourierHome />} />

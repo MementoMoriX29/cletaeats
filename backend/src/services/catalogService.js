@@ -61,7 +61,8 @@ module.exports = {
 
   async getRestaurant(id, query) {
     const found = await restaurantDao.getWithMenu(id);
-    if (!found || !found.restaurant.active) throw notFound('Restaurante no encontrado');
+    // En revisión, rechazado o deshabilitado: para el público no existe
+    if (!found || !found.restaurant.active || found.restaurant.status !== 'approved') throw notFound('Restaurante no encontrado');
     const restaurant = withEstimate(toRestaurant(found.restaurant), destinationFrom(query), isCostaRicaHoliday());
     return { ...restaurant, menu: groupMenu(found.products) };
   },

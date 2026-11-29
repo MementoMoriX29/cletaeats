@@ -108,6 +108,7 @@ Los errores siempre tienen la misma forma. `fields` aparece cuando hay datos inv
 |---|---|---|---|
 | `POST` | `/auth/register` | Público | Cuenta de cliente: `name`, `email`, `phone`, `password`. Devuelve `{ token, user }`. |
 | `POST` | `/auth/register-courier` | Público | Cuenta nueva + solicitud de repartidor: además `national_id` y `vehicle` (`bicicleta` · `scooter` · `moto`). La cuenta ya sirve para pedir; el perfil de repartidor queda `pending`. |
+| `POST` | `/auth/register-restaurant` | Público | Un restaurante se registra solo: `name`, `tax_id`, `category`, `address`, `lat`, `lng`, `phone` y `owner` (`name`, `email`, `phone`, `password`). Queda `pending`: arma el menú, pero no aparece en el catálogo ni puede abrir hasta que soporte lo apruebe. |
 | `POST` | `/auth/login` | Público | `email`, `password`. Un solo login: el rol sale de la cuenta. |
 | `GET` `PUT` | `/me` | con sesión | Datos de la cuenta; se pueden cambiar `name` y `phone`. Incluye `courier: { status, vehicle }` si la persona pidió repartir. |
 | `POST` | `/me/courier-application` | cliente | La misma cuenta pide repartir: `national_id` y `vehicle`. Queda `pending`; si una solicitud anterior fue rechazada, se puede reenviar. |
@@ -199,6 +200,7 @@ Solo un repartidor aprobado (`active`) puede conectarse y tomar pedidos.
 | `GET` · `POST` | `/orders` · `/orders/:id/cancel` | Pedidos de toda la plataforma; cancelar uno abierto (con reembolso) |
 | `GET` · `POST` | `/couriers` · `/couriers/:id/approve\|reject\|suspend\|reactivate` · `/couriers/:id/warnings` | Solicitudes y gestión de repartidores |
 | `GET` `POST` `PUT` | `/restaurants` · `/restaurants/:id` · `/restaurants/:id/activate\|deactivate` | Alta con la cuenta del dueño (devuelve una contraseña temporal que se muestra una vez) y edición |
+| `POST` | `/restaurants/:id/approve\|reject` | Revisa la solicitud de un restaurante que se registró solo |
 | `GET` · `POST` | `/clients?search=` · `/clients/:id/suspend\|reactivate` | Clientes |
 | `GET` · `POST` | `/incidents?status=` · `/incidents/:id/resolve` | Reportes; al resolver se puede reembolsar y amonestar al repartidor |
 
@@ -256,7 +258,7 @@ No hay radio máximo: la distancia solo cambia el precio del envío y el tiempo 
 
 ## Base de datos
 
-Los scripts están en [`/db`](../db): `01_schema.sql` (12 tablas y 2 vistas), `02_routines.sql` (65 procedimientos) y `03_seed.sql` (datos de demostración).
+Los scripts están en [`/db`](../db): `01_schema.sql` (12 tablas y 2 vistas), `02_routines.sql` (66 procedimientos) y `03_seed.sql` (datos de demostración).
 
 ```mermaid
 erDiagram

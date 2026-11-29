@@ -24,10 +24,12 @@ function OpenSwitch() {
       <div className="min-w-0">
         <p className="truncate text-sm font-bold">{store.name}</p>
         <p className={`text-xs font-semibold ${store.is_open ? 'text-brand-700' : 'text-ink-3'}`}>
-          {!store.active ? 'Deshabilitado por soporte' : store.is_open ? 'Abierto, recibiendo pedidos' : 'Cerrado'}
+          {store.status === 'pending' ? 'Solicitud en revisión'
+            : store.status === 'rejected' ? 'Solicitud no aprobada'
+              : !store.active ? 'Deshabilitado por soporte' : store.is_open ? 'Abierto, recibiendo pedidos' : 'Cerrado'}
         </p>
       </div>
-      <Switch label="Tienda abierta" checked={store.is_open} disabled={!store.active || toggle.isPending} onChange={(next) => toggle.mutate(next)} />
+      <Switch label="Tienda abierta" checked={store.is_open} disabled={store.status !== 'approved' || !store.active || toggle.isPending} onChange={(next) => toggle.mutate(next)} />
     </div>
   );
 }

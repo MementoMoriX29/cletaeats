@@ -22,6 +22,7 @@ const toStore = (row) => ({
   prep_minutes: row.prep_minutes,
   is_open: row.is_open,
   active: row.active,
+  status: row.status, // solicitud: pending (en revisión), approved, rejected
   rating: { average: Number(row.rating_avg), count: Number(row.rating_count) },
 });
 

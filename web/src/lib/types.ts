@@ -5,6 +5,7 @@ export type Role = 'client' | 'restaurant' | 'admin';
 export type AccountStatus = 'active' | 'suspended';
 export type CourierStatus = 'pending' | 'active' | 'rejected' | 'suspended';
 export type Vehicle = 'bicicleta' | 'scooter' | 'moto';
+export type RestaurantStatus = 'pending' | 'approved' | 'rejected';
 
 export interface User {
   id: number;
@@ -258,6 +259,8 @@ export interface Store {
   prep_minutes: number;
   is_open: boolean;
   active: boolean;
+  // Solicitud: un restaurante que se registró solo queda en revisión hasta que soporte lo apruebe
+  status: RestaurantStatus;
   rating: Rating;
   today?: { orders: number; sales: number; cancelled: number; avg_prep_minutes: number | null };
 }

@@ -185,6 +185,57 @@ describe('restaurantes', () => {
     expect(edited.body.name).toBe('Panadería La Espiga Heredia');
     expect((await adminApi('put', '/restaurants/999999').send(data)).status).toBe(404);
   });
+
+  test('un restaurante se registra solo: en revisión arma su menú, pero no sale en el catálogo ni puede abrir', async () => {
+    const data = newRestaurant();
+    const reg = await api().post('/api/auth/register-restaurant')
+      .send({ ...data, owner: { ...data.owner, password: 'ClaveSegura2026' } });
+    expect(reg.status).toBe(201);
+    expect(reg.body.user).toMatchObject({ role: 'restaurant', email: data.owner.email });
+    const token = reg.body.token;
+
+    const store = await api().get('/api/merchant/store').set(auth(token));
+    expect(store.body).toMatchObject({ status: 'pending', is_open: false });
+    const { id } = store.body;
+    expect((await api().get(`/api/restaurants/${id}`)).status).toBe(404);
+    expect((await api().get('/api/restaurants')).body.map((r) => r.id)).not.toContain(id);
+
+    await api().post('/api/merchant/products').set(auth(token))
+      .send({ section: 'Panes', name: 'Pan casero', price: 1500 }).expect(201);
+    const open = await api().put('/api/merchant/store/open').set(auth(token)).send({ is_open: true });
+    expect(open.status).toBe(409);
+    expect(open.body.code).toBe('RESTAURANT_PENDING');
+
+    // Soporte la ve primero en la lista y la aprueba
+    const list = await adminApi('get', '/restaurants');
+    expect(list.body[0]).toMatchObject({ id, status: 'pending' });
+    expect((await adminApi('get', '/overview')).body.kpis.restaurant_applications).toBeGreaterThanOrEqual(1);
+    expect((await adminApi('post', `/restaurants/${id}/approve`)).body.status).toBe('approved');
+    expect((await adminApi('post', `/restaurants/${id}/approve`)).body.code).toBe('RESTAURANT_ALREADY_REVIEWED');
+
+    await api().put('/api/merchant/store/open').set(auth(token)).send({ is_open: true }).expect(200);
+    expect((await api().get(`/api/restaurants/${id}`)).status).toBe(200);
+  });
+
+  test('una solicitud rechazada no aparece ni abre; la cédula jurídica y el correo no se repiten', async () => {
+    const data = newRestaurant();
+    const owner = { ...data.owner, password: 'ClaveSegura2026' };
+    const reg = await api().post('/api/auth/register-restaurant').send({ ...data, owner });
+    const { id } = (await api().get('/api/merchant/store').set(auth(reg.body.token))).body;
+
+    expect((await adminApi('post', `/restaurants/${id}/reject`)).body.status).toBe('rejected');
+    const open = await api().put('/api/merchant/store/open').set(auth(reg.body.token)).send({ is_open: true });
+    expect(open.body.code).toBe('RESTAURANT_PENDING');
+    expect((await adminApi('post', '/restaurants/999999/approve')).status).toBe(404);
+
+    const again = await api().post('/api/auth/register-restaurant').send({ ...data, owner: { ...owner, email: unique('otra') } });
+    expect(again.status).toBe(409);
+    const sameEmail = await api().post('/api/auth/register-restaurant').send({ ...newRestaurant(), owner });
+    expect(sameEmail.status).toBe(409);
+    // Sin contraseña no se registra
+    const noPassword = await api().post('/api/auth/register-restaurant').send(newRestaurant());
+    expect(noPassword.status).toBe(400);
+  });
 });
 
 test('clientes: busca y suspende', async () => {

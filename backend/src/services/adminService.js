@@ -41,6 +41,7 @@ const overview = async (days) => {
       active_orders: num(kpis.active_orders),
       couriers_online: num(kpis.couriers_online),
       courier_applications: num(kpis.courier_applications),
+      restaurant_applications: num(kpis.restaurant_applications),
       open_incidents: num(kpis.open_incidents),
       orders_period: num(kpis.orders_period),
       sales_period: num(kpis.sales_period),
@@ -122,6 +123,7 @@ const listRestaurants = async () => (await restaurantDao.listAdmin()).map((r) =>
   prep_minutes: r.prep_minutes,
   is_open: r.is_open,
   active: r.active,
+  status: r.status, // solicitud: pending, approved, rejected
   owner: r.owner_id ? { id: r.owner_id, name: r.owner_name, email: r.owner_email, phone: r.owner_phone } : null,
   rating: { average: Number(r.rating_avg), count: Number(r.rating_count) },
   delivered_orders: Number(r.delivered_orders),
@@ -140,6 +142,12 @@ const createRestaurant = async (data) => {
 
 const updateRestaurant = async (id, data) => {
   if (!(await restaurantDao.updateAdmin(id, data))) throw notFound('Restaurante no encontrado');
+  return (await listRestaurants()).find((r) => r.id === id);
+};
+
+// Aprobar o rechazar la solicitud de un restaurante que se registró solo
+const reviewRestaurant = async (id, action) => {
+  await restaurantDao.review(id, action);
   return (await listRestaurants()).find((r) => r.id === id);
 };
 
@@ -211,6 +219,7 @@ module.exports = {
   createRestaurant,
   updateRestaurant,
   setRestaurantActive,
+  reviewRestaurant,
   listClients,
   setClientStatus,
   listIncidents,

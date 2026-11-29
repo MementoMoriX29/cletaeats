@@ -5,6 +5,7 @@ import { Copy, Plus, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { errorMessage, fieldErrors, get, post, put } from '../../lib/api';
 import { money } from '../../lib/format';
+import { formatTaxId } from '../../lib/taxId';
 import type { AdminRestaurant } from '../../lib/adminTypes';
 import type { Point } from '../../lib/types';
 import { Cover } from '../../components/brand/Cover';
@@ -46,12 +47,6 @@ const fromRestaurant = (r: AdminRestaurant): FormState => ({
   phone: r.phone ?? '',
   point: { lat: r.lat, lng: r.lng },
 });
-
-// 3101123456 → 3-101-123456 mientras se escribe
-const formatTaxId = (value: string) => {
-  const digits = value.replace(/\D/g, '').slice(0, 10);
-  return [digits.slice(0, 1), digits.slice(1, 4), digits.slice(4)].filter(Boolean).join('-');
-};
 
 interface Created {
   restaurant: AdminRestaurant;
@@ -211,14 +206,18 @@ function CredentialsDialog({ created, onClose }: { created: Created | null; onCl
   );
 }
 
-function RestaurantRow({ restaurant, onEdit, onToggle }: {
+function RestaurantRow({ restaurant, onEdit, onToggle, onReview, reviewing }: {
   restaurant: AdminRestaurant;
   onEdit: () => void;
   onToggle: () => void;
+  onReview: (action: 'approve' | 'reject') => void;
+  reviewing: boolean;
 }) {
-  const status = !restaurant.active
-    ? <Badge tone="danger">Deshabilitado</Badge>
-    : restaurant.is_open ? <Badge tone="brand">Abierto</Badge> : <Badge>Cerrado</Badge>;
+  const pending = restaurant.status === 'pending';
+  const status = pending ? <Badge tone="warning">Solicitud por revisar</Badge>
+    : restaurant.status === 'rejected' ? <Badge tone="danger">Solicitud rechazada</Badge>
+      : !restaurant.active ? <Badge tone="danger">Deshabilitado</Badge>
+        : restaurant.is_open ? <Badge tone="brand">Abierto</Badge> : <Badge>Cerrado</Badge>;
   return (
     <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center">
       <Cover name={restaurant.name} category={restaurant.category} showMonogram={false} className={`h-14 w-14 shrink-0 rounded-lg ${restaurant.active ? '' : 'opacity-50'}`} />
@@ -236,12 +235,20 @@ function RestaurantRow({ restaurant, onEdit, onToggle }: {
           <p className="text-ink-3">{restaurant.delivered_orders} entregados</p>
         </div>
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={onEdit}>Editar</Button>
-        <Button size="sm" variant="outline" className={restaurant.active ? 'text-danger-600' : ''} onClick={onToggle}>
-          {restaurant.active ? 'Deshabilitar' : 'Habilitar'}
-        </Button>
-      </div>
+      {pending || restaurant.status === 'rejected' ? (
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={onEdit}>Revisar datos</Button>
+          {pending && <Button size="sm" variant="outline" className="text-danger-600" disabled={reviewing} onClick={() => onReview('reject')}>Rechazar</Button>}
+          <Button size="sm" disabled={reviewing} onClick={() => onReview('approve')}>Aprobar</Button>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={onEdit}>Editar</Button>
+          <Button size="sm" variant="outline" className={restaurant.active ? 'text-danger-600' : ''} onClick={onToggle}>
+            {restaurant.active ? 'Deshabilitar' : 'Habilitar'}
+          </Button>
+        </div>
+      )}
     </li>
   );
 }
@@ -262,6 +269,20 @@ export default function AdminRestaurants() {
       queryClient.invalidateQueries({ queryKey: ['restaurants'] });
       toast.success(updated.active ? `${updated.name} vuelve a aparecer en la app` : `${updated.name} quedó deshabilitado`);
       setToggling(null);
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  // Solicitudes de restaurantes que se registraron solos
+  const review = useMutation({
+    mutationFn: ({ restaurant, action }: { restaurant: AdminRestaurant; action: 'approve' | 'reject' }) =>
+      post<AdminRestaurant>(`/admin/restaurants/${restaurant.id}/${action}`),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      queryClient.invalidateQueries({ queryKey: ['restaurants'] });
+      toast.success(updated.status === 'approved'
+        ? `${updated.name} quedó aprobado: ya puede abrir su tienda`
+        : `Rechazaste la solicitud de ${updated.name}`);
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -288,7 +309,9 @@ export default function AdminRestaurants() {
           {list.map((restaurant) => (
             <RestaurantRow key={restaurant.id} restaurant={restaurant}
               onEdit={() => setDialog({ open: true, editing: restaurant })}
-              onToggle={() => (restaurant.active ? setToggling(restaurant) : toggle.mutate(restaurant))} />
+              onToggle={() => (restaurant.active ? setToggling(restaurant) : toggle.mutate(restaurant))}
+              onReview={(action) => review.mutate({ restaurant, action })}
+              reviewing={review.isPending && review.variables?.restaurant.id === restaurant.id} />
           ))}
         </ul>
       ) : (

@@ -69,6 +69,15 @@ router.put('/restaurants/:id', validate(schemas.restaurantAdmin), async (req, re
   res.json(await adminService.updateRestaurant(id(req), req.valid.body));
 });
 
+// Solicitudes de restaurantes que se registraron solos
+router.post('/restaurants/:id/approve', async (req, res) => {
+  res.json(await adminService.reviewRestaurant(id(req), 'approve'));
+});
+
+router.post('/restaurants/:id/reject', async (req, res) => {
+  res.json(await adminService.reviewRestaurant(id(req), 'reject'));
+});
+
 router.post('/restaurants/:id/activate', async (req, res) => {
   res.json(await adminService.setRestaurantActive(id(req), true));
 });

@@ -3,6 +3,7 @@
 const bcrypt = require('bcryptjs');
 const env = require('../config/env');
 const accountDao = require('../dao/accountDao');
+const restaurantDao = require('../dao/restaurantDao');
 const { signToken } = require('./tokenService');
 const { unauthorized, forbidden, badRequest } = require('../utils/errors');
 
@@ -48,6 +49,17 @@ const registerCourier = async ({ name, email, phone, password, national_id, vehi
   return { ...session(account), message: 'Recibimos tu solicitud. Te avisamos cuando esté aprobada.' };
 };
 
+// Un restaurante se registra solo: cuenta del dueño + restaurante en revisión. Con la sesión ya arma su menú;
+// aparece en el catálogo y puede abrir cuando soporte apruebe la solicitud.
+const registerRestaurant = async ({ owner, ...restaurant }) => {
+  const passwordHash = await bcrypt.hash(owner.password, env.bcryptRounds);
+  const { owner_id: ownerId } = await restaurantDao.create(
+    { ...restaurant, owner: { name: owner.name, email: owner.email, phone: owner.phone, passwordHash } },
+    'pending',
+  );
+  return { ...session(await accountDao.getById(ownerId)), message: 'Recibimos tu solicitud. Mientras la revisamos podés armar tu menú.' };
+};
+
 // Un cliente con sesión pide repartir con la misma cuenta (como en Uber): solo agrega cédula y vehículo.
 const applyAsCourier = async (userId, { national_id, vehicle }) => {
   const account = await accountDao.applyCourier(userId, { nationalId: national_id, vehicle });
@@ -67,4 +79,4 @@ const changePassword = async (userId, { current_password, new_password }) => {
   return session(await accountDao.getById(userId));
 };
 
-module.exports = { login, registerClient, registerCourier, applyAsCourier, changePassword, toUser };
+module.exports = { login, registerClient, registerCourier, registerRestaurant, applyAsCourier, changePassword, toUser };

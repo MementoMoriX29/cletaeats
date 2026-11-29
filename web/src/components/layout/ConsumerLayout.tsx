@@ -154,6 +154,7 @@ export function ConsumerLayout() {
             {user?.courier
               ? <NavLink to="/repartidor" onClick={() => saveMode('courier')} className="hover:text-ink">Modo repartidor</NavLink>
               : <NavLink to="/repartidores" className="hover:text-ink">Repartí con nosotros</NavLink>}
+            <NavLink to="/afiliar-restaurante" className="hover:text-ink">Afiliá tu restaurante</NavLink>
             {user?.role === 'client' && <NavLink to="/pedidos" className="hover:text-ink">Mis pedidos</NavLink>}
             <span>Heredia, Costa Rica</span>
           </nav>

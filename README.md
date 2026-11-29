@@ -38,9 +38,9 @@ Hay un solo inicio de sesión: la cuenta ya sabe si es de una persona, un restau
 | Rol | Qué hace |
 |---|---|
 | **Cliente** | Ve los restaurantes sin necesidad de cuenta, con el costo de envío y el tiempo estimado hasta su dirección. Arma el carrito, paga con tarjeta, SINPE Móvil o efectivo, deja propina y sigue el pedido en vivo con el repartidor en el mapa. Al final califica al repartidor y al restaurante, y puede reportar un problema. |
-| **Restaurante** | Recibe los pedidos al instante (con aviso sonoro), los acepta indicando el tiempo de preparación o los rechaza con un motivo, y los marca listos. Abre y cierra la tienda y maneja su menú: productos, precios y agotados. |
+| **Restaurante** | Se registra en "Afiliá tu restaurante" con su propia contraseña; mientras soporte revisa la solicitud arma el menú, y cuando lo aprueban aparece en la app y puede abrir. Recibe los pedidos al instante (con aviso sonoro), los acepta indicando el tiempo de preparación o los rechaza con un motivo, y los marca listos. Abre y cierra la tienda y maneja su menú: productos, precios y agotados. |
 | **Repartidor** | Desde su cuenta de cliente (o creando una nueva) envía la cédula y el vehículo; soporte revisa la solicitud. Ya aprobado, se conecta, ve los pedidos disponibles cerca con lo que gana en cada uno y acepta el que le sirve: el primero que lo acepta se lo lleva. Lo retira, lo entrega compartiendo su ubicación y ve sus ganancias. |
-| **Soporte** | Ve los indicadores del negocio, aprueba o rechaza repartidores, da de alta restaurantes junto con la cuenta de su dueño, suspende cuentas, cancela pedidos y resuelve reportes con reembolso o amonestación. No tiene enlace público: se entra por `/admin`. |
+| **Soporte** | Ve los indicadores del negocio, aprueba o rechaza repartidores y restaurantes, también puede dar de alta un restaurante junto con la cuenta de su dueño, suspende cuentas, cancela pedidos y resuelve reportes con reembolso o amonestación. No tiene enlace público: se entra por `/admin`. |
 
 ## Cómo avanza un pedido
 
@@ -97,7 +97,7 @@ El tiempo real funciona como en las apps grandes: el servidor avisa por Socket.I
 | Parte | Tecnologías | Detalle |
 |---|---|---|
 | [`backend/`](backend) | Node.js 22, Express 5, Socket.IO, zod, JWT, bcrypt, helmet | API en capas (rutas → servicios → DAO), validación de entrada con zod. [README](backend/README.md) |
-| [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 65 procedimientos almacenados con transacciones y datos de demostración |
+| [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 66 procedimientos almacenados con transacciones y datos de demostración |
 | [`web/`](web) | React 19, TypeScript, Vite, Tailwind, TanStack Query, Leaflet, Recharts | Las cuatro secciones; mapas con OpenStreetMap. [README](web/README.md) |
 | [`android/`](android) | Kotlin, Jetpack Compose, Retrofit, Room, WorkManager | Cliente Android; inicio de sesión, registro y perfil ya usan la API nueva ([estado](android/README.md)) |
 

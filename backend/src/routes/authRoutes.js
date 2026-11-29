@@ -19,4 +19,9 @@ router.post('/register-courier', authLimiter, validate(schemas.registerCourier),
   res.status(201).json(await authService.registerCourier(req.valid.body));
 });
 
+// Un restaurante se registra solo; queda en revisión hasta que soporte lo apruebe
+router.post('/register-restaurant', authLimiter, validate(schemas.registerRestaurant), async (req, res) => {
+  res.status(201).json(await authService.registerRestaurant(req.valid.body));
+});
+
 module.exports = router;

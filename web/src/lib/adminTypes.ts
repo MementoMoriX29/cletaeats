@@ -1,5 +1,5 @@
 // Tipos del panel de soporte.
-import type { AccountStatus, CourierStatus, IncidentReason, OrderStatus, PaymentMethod, Rating } from './types';
+import type { AccountStatus, CourierStatus, RestaurantStatus, IncidentReason, OrderStatus, PaymentMethod, Rating } from './types';
 
 export interface Overview {
   days: number;
@@ -9,6 +9,7 @@ export interface Overview {
     active_orders: number;
     couriers_online: number;
     courier_applications: number;
+    restaurant_applications: number;
     open_incidents: number;
     orders_period: number;
     sales_period: number;
@@ -69,6 +70,7 @@ export interface AdminRestaurant {
   prep_minutes: number;
   is_open: boolean;
   active: boolean;
+  status: RestaurantStatus;
   owner: { id: number; name: string; email: string; phone: string | null } | null;
   rating: Rating;
   delivered_orders: number;

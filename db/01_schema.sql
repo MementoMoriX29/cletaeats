@@ -1,4 +1,4 @@
--- CletaEats · Esquema (versión 3)
+-- CletaEats · Esquema (versión 4)
 -- MySQL 8.0+ (probado en MySQL 8.0 y compatible con HeatWave MySQL).
 -- Orden de ejecución: 01_schema.sql → 02_routines.sql → 03_seed.sql (se cargan con: cd backend && npm run db:setup)
 --
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS app_meta (
   meta_value VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO app_meta (meta_key, meta_value) VALUES ('schema_version', '3')
+INSERT INTO app_meta (meta_key, meta_value) VALUES ('schema_version', '4')
   ON DUPLICATE KEY UPDATE meta_value = meta_value;
 
 -- ─────────────────────────────────────────────────────────────
@@ -93,8 +93,12 @@ CREATE TABLE IF NOT EXISTS restaurant (
   prep_minutes     TINYINT UNSIGNED NOT NULL DEFAULT 20,
   is_open          BOOLEAN NOT NULL DEFAULT FALSE,   -- lo abre y cierra el restaurante
   active           BOOLEAN NOT NULL DEFAULT TRUE,    -- lo habilita o deshabilita el admin
+  -- Solicitud: el restaurante que se registra solo queda pending hasta que soporte lo apruebe
+  -- (mientras tanto arma su menú, pero no aparece en el catálogo ni puede abrir).
+  status           ENUM('pending','approved','rejected') NOT NULL DEFAULT 'approved',
   created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_restaurant_tax_id (tax_id),
+  KEY ix_restaurant_status (status),
   UNIQUE KEY uq_restaurant_owner (owner_account_id),
   KEY ix_restaurant_category (category),
   CONSTRAINT fk_restaurant_owner FOREIGN KEY (owner_account_id) REFERENCES account(id) ON DELETE SET NULL,

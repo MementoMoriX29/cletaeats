@@ -1,5 +1,6 @@
 // Pedidos del restaurante en vivo: nuevos, en preparación y listos para retirar.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bike, Clock, StickyNote } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -167,6 +168,39 @@ function History() {
   );
 }
 
+// Restaurante que se registró solo: mientras soporte revisa la solicitud, prepara la tienda
+function Onboarding({ status }: { status: Store['status'] }) {
+  if (status === 'rejected') {
+    return (
+      <div className="mt-4 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700">
+        Tu solicitud no fue aprobada. Escribinos a soporte si querés que la revisemos de nuevo.
+      </div>
+    );
+  }
+  const steps = [
+    { label: 'Armá tu menú', to: '/negocio/menu' },
+    { label: 'Completá los ajustes: foto, SINPE Móvil y tiempo de preparación', to: '/negocio/ajustes' },
+    { label: 'Cuando soporte apruebe tu solicitud, abrí la tienda con el interruptor' },
+  ];
+  return (
+    <div className="mt-4 rounded-2xl bg-white p-5 ring-1 ring-line">
+      <Badge tone="warning">En revisión</Badge>
+      <h2 className="mt-2 text-lg font-bold">Recibimos tu solicitud</h2>
+      <p className="mt-1 text-sm text-ink-2">Soporte está revisando los datos de tu restaurante. Mientras tanto, dejá todo listo:</p>
+      <ol className="mt-4 space-y-2.5">
+        {steps.map((step, index) => (
+          <li key={step.label} className="flex items-start gap-3 text-sm">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-bold text-ink-2">{index + 1}</span>
+            <span className="leading-6">
+              {step.to ? <Link to={step.to} className="font-semibold text-brand-700 underline underline-offset-2">{step.label}</Link> : step.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function MerchantOrders() {
   const [view, setView] = useState<'board' | 'history'>('board');
   const [mobileColumn, setMobileColumn] = useState<Column>('pending');
@@ -217,7 +251,9 @@ export default function MerchantOrders() {
           options={[{ value: 'board', label: 'En curso' }, { value: 'history', label: 'Historial' }]} />
       </div>
 
-      {store.data && !store.data.is_open && view === 'board' && (
+      {store.data && store.data.status !== 'approved' && <Onboarding status={store.data.status} />}
+
+      {store.data?.status === 'approved' && !store.data.is_open && view === 'board' && (
         <p className="mt-4 rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-600">La tienda está cerrada: los clientes no pueden hacer pedidos nuevos.</p>
       )}
 

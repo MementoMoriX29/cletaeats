@@ -22,6 +22,18 @@ export interface CourierApplication {
   vehicle: Vehicle;
 }
 
+// Un restaurante que se registra solo: datos del negocio y la cuenta de su dueño
+export interface RestaurantRegistration {
+  name: string;
+  tax_id: string;
+  category: string;
+  phone: string;
+  address: string;
+  lat: number | undefined;
+  lng: number | undefined;
+  owner: RegisterInput;
+}
+
 interface AuthValue {
   user: User | null;
   token: string | null;
@@ -29,6 +41,7 @@ interface AuthValue {
   login: (email: string, password: string) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
   applyAsCourier: (input: CourierApplication) => Promise<User>;
+  registerRestaurant: (input: RestaurantRegistration) => Promise<User>;
   logout: () => void;
   updateUser: (user: User) => void;
   replaceSession: (session: Session) => void;
@@ -109,6 +122,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async register(input) {
       const next = await post<Session>('/auth/register', input);
+      applySession(next);
+      return next.user;
+    },
+    // Cuenta del dueño + restaurante en revisión
+    async registerRestaurant(input) {
+      const next = await post<Session>('/auth/register-restaurant', input);
+      queryClient.clear();
       applySession(next);
       return next.user;
     },

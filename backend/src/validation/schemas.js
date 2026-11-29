@@ -195,6 +195,11 @@ const createRestaurant = restaurantAdmin.extend({
   owner: z.object({ name, email, phone }),
 });
 
+// El restaurante se registra solo (queda en revisión): datos del negocio y la cuenta del dueño, con su contraseña
+const registerRestaurant = createRestaurant.extend({
+  owner: z.object({ name, email, phone, password }),
+});
+
 const courierWarning = z.object({ reason: text(5, 200, 'Indicá el motivo de la amonestación') });
 
 const resolveIncident = z.object({
@@ -231,6 +236,7 @@ module.exports = {
   productAvailability,
   restaurantAdmin,
   createRestaurant,
+  registerRestaurant,
   courierWarning,
   resolveIncident,
   adminCancel,

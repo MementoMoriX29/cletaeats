@@ -19,11 +19,13 @@ module.exports = {
 
   // Administración
   listAdmin: () => db.call('sp_restaurant_list_admin'),
-  create: ({ owner, name, tax_id, category, description, address, lat, lng, phone, prep_minutes }) =>
+  // status: 'approved' (alta hecha por soporte) o 'pending' (el restaurante se registró solo)
+  create: ({ owner, name, tax_id, category, description, address, lat, lng, phone, prep_minutes }, status = 'approved') =>
     db.callOne('sp_restaurant_create', [
       owner.email, owner.passwordHash, owner.name, owner.phone,
-      name, tax_id, category, description, address, lat, lng, phone, prep_minutes,
+      name, tax_id, category, description, address, lat, lng, phone, prep_minutes, status,
     ]),
+  review: (id, action) => db.callOne('sp_restaurant_review', [id, action]),
   updateAdmin: (id, { name, tax_id, category, address, lat, lng, phone }) =>
     db.callOne('sp_restaurant_update_admin', [id, name, tax_id, category, address, lat, lng, phone]),
   setActive: (id, active) => db.callOne('sp_restaurant_set_active', [id, active]),

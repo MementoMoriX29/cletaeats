@@ -1,4 +1,4 @@
--- CletaEats · Procedimientos almacenados (versión 3)
+-- CletaEats · Procedimientos almacenados (versión 4)
 --
 -- La API no escribe SQL: cada operación llama a uno de estos procedimientos. Así las reglas que protegen
 -- los datos (en qué estado se puede aceptar un pedido, que un pedido tenga un solo repartidor, quién es
@@ -215,7 +215,7 @@ BEGIN
          COALESCE(v.rating_count, 0) AS rating_count
   FROM restaurant r
   LEFT JOIN v_restaurant_rating v ON v.restaurant_id = r.id
-  WHERE r.active
+  WHERE r.active AND r.status = 'approved'
     AND (p_category IS NULL OR r.category = p_category)
     AND (p_search IS NULL
          OR r.name     LIKE CONCAT('%', p_search, '%')
@@ -231,7 +231,7 @@ CREATE PROCEDURE sp_restaurant_categories()
 BEGIN
   SELECT category, COUNT(*) AS restaurants
   FROM restaurant
-  WHERE active
+  WHERE active AND status = 'approved'
   GROUP BY category
   ORDER BY restaurants DESC, category;
 END//
@@ -241,7 +241,7 @@ DROP PROCEDURE IF EXISTS sp_restaurant_get//
 CREATE PROCEDURE sp_restaurant_get(IN p_id INT)
 BEGIN
   SELECT r.id, r.name, r.category, r.description, r.address, r.lat, r.lng, r.phone, r.sinpe_phone,
-         r.image_url, r.prep_minutes, r.is_open, r.active,
+         r.image_url, r.prep_minutes, r.is_open, r.active, r.status,
          COALESCE(v.rating_avg, 0)   AS rating_avg,
          COALESCE(v.rating_count, 0) AS rating_count
   FROM restaurant r
@@ -262,7 +262,7 @@ DROP PROCEDURE IF EXISTS sp_restaurant_get_by_owner//
 CREATE PROCEDURE sp_restaurant_get_by_owner(IN p_owner_id INT)
 BEGIN
   SELECT r.id, r.name, r.tax_id, r.category, r.description, r.address, r.lat, r.lng, r.phone,
-         r.sinpe_phone, r.image_url, r.prep_minutes, r.is_open, r.active,
+         r.sinpe_phone, r.image_url, r.prep_minutes, r.is_open, r.active, r.status,
          COALESCE(v.rating_avg, 0)   AS rating_avg,
          COALESCE(v.rating_count, 0) AS rating_count
   FROM restaurant r
@@ -281,10 +281,13 @@ BEGIN
    WHERE id = p_id;
 END//
 
--- El restaurante abre y cierra su tienda; si soporte lo deshabilitó, no puede abrir.
+-- El restaurante abre y cierra su tienda; si la solicitud no está aprobada o soporte lo deshabilitó, no puede abrir.
 DROP PROCEDURE IF EXISTS sp_restaurant_set_open//
 CREATE PROCEDURE sp_restaurant_set_open(IN p_id INT, IN p_open BOOLEAN)
 BEGIN
+  IF p_open AND (SELECT status FROM restaurant WHERE id = p_id) <> 'approved' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RESTAURANT_PENDING';
+  END IF;
   IF p_open AND NOT (SELECT active FROM restaurant WHERE id = p_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RESTAURANT_DISABLED';
   END IF;
@@ -1015,7 +1018,7 @@ DROP PROCEDURE IF EXISTS sp_restaurant_list_admin//
 CREATE PROCEDURE sp_restaurant_list_admin()
 BEGIN
   SELECT r.id, r.name, r.tax_id, r.category, r.description, r.address, r.lat, r.lng, r.phone,
-         r.prep_minutes, r.is_open, r.active, r.created_at,
+         r.prep_minutes, r.is_open, r.active, r.status, r.created_at,
          a.id AS owner_id, a.name AS owner_name, a.email AS owner_email, a.phone AS owner_phone,
          COALESCE(v.rating_avg, 0)   AS rating_avg,
          COALESCE(v.rating_count, 0) AS rating_count,
@@ -1025,16 +1028,17 @@ BEGIN
   FROM restaurant r
   LEFT JOIN account a ON a.id = r.owner_account_id
   LEFT JOIN v_restaurant_rating v ON v.restaurant_id = r.id
-  ORDER BY r.name;
+  ORDER BY r.status = 'pending' DESC, r.name;
 END//
 
 -- Alta de un restaurante junto con la cuenta de su dueño. Arranca cerrado.
+-- p_status: 'approved' si lo da de alta soporte; 'pending' si el restaurante se registró solo.
 DROP PROCEDURE IF EXISTS sp_restaurant_create//
 CREATE PROCEDURE sp_restaurant_create(
   IN p_owner_email VARCHAR(120), IN p_owner_hash VARCHAR(100), IN p_owner_name VARCHAR(100),
   IN p_owner_phone VARCHAR(20), IN p_name VARCHAR(100), IN p_tax_id VARCHAR(20), IN p_category VARCHAR(40),
   IN p_description VARCHAR(300), IN p_address VARCHAR(200), IN p_lat DECIMAL(10,7), IN p_lng DECIMAL(10,7),
-  IN p_phone VARCHAR(20), IN p_prep TINYINT)
+  IN p_phone VARCHAR(20), IN p_prep TINYINT, IN p_status VARCHAR(10))
 BEGIN
   DECLARE v_owner_id INT;
   DECLARE v_id       INT;
@@ -1046,9 +1050,9 @@ BEGIN
   SET v_owner_id = LAST_INSERT_ID();
 
   INSERT INTO restaurant (owner_account_id, name, tax_id, category, description, address, lat, lng,
-                          phone, prep_minutes, is_open)
+                          phone, prep_minutes, is_open, status)
   VALUES (v_owner_id, p_name, p_tax_id, p_category, p_description, p_address, p_lat, p_lng,
-          p_phone, p_prep, FALSE);
+          p_phone, p_prep, FALSE, p_status);
   SET v_id = LAST_INSERT_ID();
   COMMIT;
 
@@ -1065,6 +1069,28 @@ BEGIN
          lat = p_lat, lng = p_lng, phone = p_phone
    WHERE id = p_id;
   SELECT id FROM restaurant WHERE id = p_id;
+END//
+
+-- Soporte revisa la solicitud de un restaurante que se registró solo.
+-- approve: pendiente (o rechazado antes) → aprobado; reject: pendiente → rechazado.
+DROP PROCEDURE IF EXISTS sp_restaurant_review//
+CREATE PROCEDURE sp_restaurant_review(IN p_id INT, IN p_action VARCHAR(10))
+BEGIN
+  DECLARE v_status VARCHAR(10);
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+
+  START TRANSACTION;
+  SELECT status INTO v_status FROM restaurant WHERE id = p_id FOR UPDATE;
+  IF v_status IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RESTAURANT_NOT_FOUND'; END IF;
+  IF p_action = 'approve' AND v_status IN ('pending', 'rejected') THEN
+    UPDATE restaurant SET status = 'approved' WHERE id = p_id;
+  ELSEIF p_action = 'reject' AND v_status = 'pending' THEN
+    UPDATE restaurant SET status = 'rejected', is_open = FALSE WHERE id = p_id;
+  ELSE
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RESTAURANT_ALREADY_REVIEWED';
+  END IF;
+  COMMIT;
+  SELECT id, status FROM restaurant WHERE id = p_id;
 END//
 
 -- Deshabilitar un restaurante también lo cierra.
@@ -1115,6 +1141,7 @@ BEGIN
     (SELECT COUNT(*) FROM courier c JOIN account a ON a.id = c.account_id
       WHERE c.status = 'active' AND a.status = 'active' AND c.availability <> 'offline') AS couriers_online,
     (SELECT COUNT(*) FROM courier WHERE status = 'pending') AS courier_applications,
+    (SELECT COUNT(*) FROM restaurant WHERE status = 'pending') AS restaurant_applications,
     (SELECT COUNT(*) FROM incident WHERE status = 'open') AS open_incidents,
     (SELECT COUNT(*) FROM client_order WHERE created_at >= p_from) AS orders_period,
     (SELECT COALESCE(SUM(total), 0) FROM client_order
