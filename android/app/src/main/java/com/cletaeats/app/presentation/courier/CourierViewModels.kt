@@ -275,23 +275,30 @@ class CourierEarningsViewModel(application: Application) : AndroidViewModel(appl
     private val _history = MutableStateFlow<UiState<List<CourierHistoryItemDto>>>(UiState.Loading)
     val history: StateFlow<UiState<List<CourierHistoryItemDto>>> = _history.asStateFlow()
 
-    init {
-        load()
+    // La pantalla llama refresh() cada vez que se muestra: al volver a la pestaña las cifras
+    // ya incluyen las entregas recientes, sin poner el spinner si ya había datos.
+    fun refresh() {
+        if (_dashboard.value is UiState.Success && _history.value is UiState.Success) fetch(keepOnError = true) else load()
     }
 
     fun load() {
         _dashboard.value = UiState.Loading
         _history.value = UiState.Loading
+        fetch()
+    }
+
+    // Si una actualización en segundo plano falla, se quedan las cifras que ya se veían
+    private fun fetch(keepOnError: Boolean = false) {
         viewModelScope.launch {
-            _dashboard.value = when (val result = repository.dashboard()) {
-                is ApiResult.Ok -> UiState.Success(result.data)
-                is ApiResult.Failure -> UiState.Error(result.message)
+            when (val result = repository.dashboard()) {
+                is ApiResult.Ok -> _dashboard.value = UiState.Success(result.data)
+                is ApiResult.Failure -> if (!keepOnError) _dashboard.value = UiState.Error(result.message)
             }
         }
         viewModelScope.launch {
-            _history.value = when (val result = repository.history()) {
-                is ApiResult.Ok -> UiState.Success(result.data)
-                is ApiResult.Failure -> UiState.Error(result.message)
+            when (val result = repository.history()) {
+                is ApiResult.Ok -> _history.value = UiState.Success(result.data)
+                is ApiResult.Failure -> if (!keepOnError) _history.value = UiState.Error(result.message)
             }
         }
     }

@@ -38,6 +38,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -670,6 +671,7 @@ fun CourierEarningsScreen(
 ) {
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     CourierShell(CourierTab.EARNINGS, onTab, rememberOrderFood(onOrderFood), onLogout) {
         val data = (dashboard as? UiState.Success)?.data
@@ -769,6 +771,7 @@ fun CourierAccountScreen(
 ) {
     val dashboard by earnings.dashboard.collectAsStateWithLifecycle()
     val profile by profileViewModel.profile.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { earnings.refresh() }
 
     CourierShell(CourierTab.ACCOUNT, onTab, rememberOrderFood(onOrderFood), onLogout) {
         PageTitle("Cuenta")
