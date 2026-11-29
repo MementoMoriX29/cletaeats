@@ -706,7 +706,9 @@ BEGIN
   START TRANSACTION;
   SELECT status INTO v_status FROM client_order WHERE id = p_id AND courier_id = p_courier_id FOR UPDATE;
   IF v_status IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ORDER_NOT_FOUND'; END IF;
-  IF v_status NOT IN ('accepted','ready') THEN
+  -- El repartidor retira solo lo que el restaurante ya marcó como listo
+  IF v_status = 'accepted' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ORDER_NOT_READY'; END IF;
+  IF v_status <> 'ready' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ORDER_STATE_CONFLICT';
   END IF;
 

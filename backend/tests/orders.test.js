@@ -26,6 +26,7 @@ const post = (token, path, body = {}) => api().post(`/api/orders/${path}`).set(a
 const deliverOrder = async (orderId, courier) => {
   await post(restaurant1.token, `${orderId}/accept`, { prep_minutes: 10 }).expect(200);
   await post(courier.token, `${orderId}/claim`).expect(200);
+  await post(restaurant1.token, `${orderId}/ready`).expect(200);
   await post(courier.token, `${orderId}/pickup`).expect(200);
   return post(courier.token, `${orderId}/deliver`).expect(200);
 };
@@ -264,7 +265,11 @@ describe('flujo completo', () => {
     expect((await api().get('/api/courier/offers').set(auth(idle.token))).body).toEqual({ availability: 'offline', offers: [] });
     expect((await post(idle.token, `${second.id}/claim`)).body.code).toBe('COURIER_OFFLINE');
 
-    // Retira sin que la cocina lo marque listo (el pedido estaba en el mostrador)
+    // No puede retirarlo mientras el restaurante no lo marque listo
+    const early = await post(courier.token, `${first.id}/pickup`);
+    expect(early.status).toBe(409);
+    expect(early.body.code).toBe('ORDER_NOT_READY');
+    await post(restaurant1.token, `${first.id}/ready`).expect(200);
     expect((await post(courier.token, `${first.id}/pickup`)).body.status).toBe('picked_up');
     await post(courier.token, `${first.id}/deliver`).expect(200);
     await api().post(`/api/admin/orders/${second.id}/cancel`).set(auth(admin.token)).send({ reason: 'Limpieza' }).expect(200);
@@ -296,6 +301,7 @@ describe('pagos', () => {
     const claimed = await post(courier.token, `${order.id}/claim`);
     expect(claimed.body.payment).toEqual({ method: 'cash', status: 'pending', cash_change_for: cashFor });
     expect(claimed.body.pricing.total).toBe(total);
+    await post(restaurant1.token, `${order.id}/ready`).expect(200);
     await post(courier.token, `${order.id}/pickup`).expect(200);
     await post(courier.token, `${order.id}/deliver`).expect(200);
     expect((await get(client.token, order.id)).body.payment.status).toBe('paid');

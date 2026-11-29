@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 enum class GpsStatus { Idle, Locating, Watching, Denied }
 
 private const val DASHBOARD_POLL_MS = 15_000L
+private const val WAITING_READY_POLL_MS = 5_000L
 private const val OFFERS_POLL_MS = 15_000L
 private const val SEND_EVERY_MS = 4_000L
 
@@ -73,7 +74,8 @@ class CourierHomeViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             while (isActive) {
                 loadDashboard()
-                delay(DASHBOARD_POLL_MS)
+                // Mientras espera que el restaurante lo marque listo, revisa más seguido
+                delay(if (current()?.activeOrder?.status == "accepted") WAITING_READY_POLL_MS else DASHBOARD_POLL_MS)
             }
         }
         viewModelScope.launch {

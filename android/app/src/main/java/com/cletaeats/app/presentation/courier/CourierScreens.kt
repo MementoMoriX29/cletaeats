@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -564,7 +565,18 @@ private fun ActiveDelivery(
                     CallButton(order.restaurant.phone, order.restaurant.name)
                     restaurant?.let { CletaButton("Cómo llegar", { openMaps(it) }, variant = ButtonVariant.Outline, size = ButtonSize.Sm, icon = Lucide.Navigation) }
                 }
-                CletaButton("Ya lo retiré", onPickup, Modifier.fillMaxWidth(), size = ButtonSize.Lg, icon = Lucide.Package, loading = busy)
+                // Se retira solo lo que el restaurante ya marcó como listo
+                val ready = order.status == "ready"
+                CletaButton("Ya lo retiré", onPickup, Modifier.fillMaxWidth(), size = ButtonSize.Lg, icon = Lucide.Package, loading = busy, enabled = ready)
+                if (!ready) {
+                    Text(
+                        "Cuando el restaurante lo marque listo vas a poder retirarlo.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Ink2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             } else {
                 Column {
                     IconLine(Lucide.MapPin, order.client.name, strong = true)

@@ -184,7 +184,12 @@ function ActiveDelivery({ order, location }: { order: Order; location: ReturnTyp
                   <Navigation className="h-4 w-4" aria-hidden="true" /> Cómo llegar
                 </a>
               </div>
-              <Button block size="lg" icon={<PackageCheck className="h-5 w-5" />} loading={pickup.isPending} onClick={() => pickup.mutate()}>Ya lo retiré</Button>
+              {/* Se retira solo lo que el restaurante ya marcó como listo */}
+              <Button block size="lg" icon={<PackageCheck className="h-5 w-5" />} loading={pickup.isPending}
+                disabled={order.status !== 'ready'} onClick={() => pickup.mutate()}>Ya lo retiré</Button>
+              {order.status !== 'ready' && (
+                <p className="text-center text-sm text-ink-2">Cuando el restaurante lo marque listo vas a poder retirarlo.</p>
+              )}
             </>
           ) : (
             <>
@@ -234,7 +239,12 @@ function ActiveDelivery({ order, location }: { order: Order; location: ReturnTyp
 
 export default function CourierHome() {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ['courier'], queryFn: () => get<CourierDashboard>('/courier/me'), refetchInterval: 30000 });
+  // Mientras espera que el restaurante lo marque listo, revisa más seguido
+  const query = useQuery({
+    queryKey: ['courier'],
+    queryFn: () => get<CourierDashboard>('/courier/me'),
+    refetchInterval: (q) => (q.state.data?.active_order?.status === 'accepted' ? 5000 : 30000),
+  });
   const profile = query.data?.profile;
   const online = profile?.availability !== undefined && profile.availability !== 'offline';
   const location = useCourierLocation(Boolean(profile?.status === 'active' && online));

@@ -87,6 +87,7 @@ test('pedido en vivo: el restaurante recibe el pedido, el cliente ve los cambios
   expect(await watch(clientSocket, order.id)).toMatchObject({ ok: true, location: { lat: 10.0012, lng: -84.1188 } });
 
   const delivered = nextEvent(clientSocket, 'order:updated', (p) => p.status === 'delivered');
+  await api().post(`/api/orders/${order.id}/ready`).set(auth(owner.token)).expect(200);
   await api().post(`/api/orders/${order.id}/pickup`).set(auth(courier.token)).expect(200);
   await api().post(`/api/orders/${order.id}/deliver`).set(auth(courier.token)).expect(200);
   await delivered;

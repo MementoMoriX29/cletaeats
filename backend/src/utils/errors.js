@@ -21,6 +21,7 @@ const BUSINESS_ERRORS = {
   ORDER_NOT_CANCELLABLE:     [409, 'El restaurante ya aceptó tu pedido. Si hay un problema, reportalo desde el pedido.'],
   ORDER_STATE_CONFLICT:      [409, 'El pedido cambió de estado. Actualizá para ver la información más reciente.'],
   ORDER_TAKEN:               [409, 'Otro repartidor ya aceptó este pedido'],
+  ORDER_NOT_READY:           [409, 'El restaurante todavía no lo marcó como listo. Esperá a que te lo entreguen.'],
   ORDER_NOT_DELIVERED:       [409, 'Solo podés calificar pedidos entregados'],
   ORDER_CLOSED:              [409, 'El pedido ya está cerrado'],
   ORDER_WITHOUT_COURIER:     [409, 'Ese pedido no tuvo repartidor'],
@@ -50,12 +51,13 @@ const BUSINESS_ERRORS = {
   EMAIL_IN_USE:              [409, 'Ya existe una cuenta con ese correo'],
 };
 
-// Llaves únicas del esquema → mensaje para el usuario.
+// Llaves únicas del esquema → mensaje para el usuario y, si viene de un formulario, el campo que lo causó
+// (así la web y la app lo muestran debajo de ese campo).
 const DUPLICATE_KEYS = {
-  uq_account_email:       'Ya existe una cuenta con ese correo',
-  uq_courier_national_id: 'Esa cédula ya está registrada',
-  uq_restaurant_tax_id:   'Ya existe un restaurante con esa cédula jurídica',
-  'rating.PRIMARY':       'Ya calificaste este pedido',
+  uq_account_email:       ['Ya existe una cuenta con ese correo', 'email'],
+  uq_courier_national_id: ['Esa cédula ya está registrada', 'national_id'],
+  uq_restaurant_tax_id:   ['Ya existe un restaurante con esa cédula jurídica', 'tax_id'],
+  'rating.PRIMARY':       ['Ya calificaste este pedido', null],
 };
 
 const translateDbError = (err) => {
@@ -67,7 +69,10 @@ const translateDbError = (err) => {
   if (err?.code === 'ER_DUP_ENTRY') {
     const key = Object.keys(DUPLICATE_KEYS).find((name) => err.sqlMessage?.includes(`'${name}'`)
       || err.sqlMessage?.includes(`.${name}'`));
-    if (key) return new AppError(409, DUPLICATE_KEYS[key], 'DUPLICATE');
+    if (key) {
+      const [message, field] = DUPLICATE_KEYS[key];
+      return new AppError(409, message, 'DUPLICATE', field ? { fields: { [field]: message } } : undefined);
+    }
   }
   return err;
 };

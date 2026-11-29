@@ -25,6 +25,7 @@ describe('registro e inicio de sesión', () => {
     });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('Ya existe una cuenta con ese correo');
+    expect(res.body.fields).toEqual({ email: 'Ya existe una cuenta con ese correo' });
   });
 
   test('valida los datos e indica qué campo está mal', async () => {
@@ -128,6 +129,7 @@ describe('solicitud de repartidor', () => {
     const again = await api().post('/api/auth/register-courier').send(body());
     expect(again.status).toBe(409);
     expect(again.body.error).toBe('Esa cédula ya está registrada');
+    expect(again.body.fields).toEqual({ national_id: 'Esa cédula ya está registrada' });
   });
 });
 
