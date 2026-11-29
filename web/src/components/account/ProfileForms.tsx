@@ -6,6 +6,7 @@ import { errorMessage, fieldErrors, put } from '../../lib/api';
 import type { Session, User } from '../../lib/types';
 import { useAuth } from '../../context/AuthContext';
 import { Field, Input } from '../ui/Field';
+import { PhoneInput } from '../ui/PhoneInput';
 import { Button } from '../ui/Button';
 import { PasswordInput } from '../../pages/public/PasswordInput';
 
@@ -32,7 +33,7 @@ export function ProfileForm() {
         {(props) => <Input {...props} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
       </Field>
       <Field label="Teléfono" error={errors.phone}>
-        {(props) => <Input {...props} type="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} />}
+        {(props) => <PhoneInput {...props} autoComplete="tel-national" value={phone} onChange={setPhone} />}
       </Field>
       <Field label="Correo" hint="Para cambiar el correo escribinos a soporte.">
         {(props) => <Input {...props} value={user?.email ?? ''} disabled readOnly />}

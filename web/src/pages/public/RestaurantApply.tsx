@@ -15,6 +15,7 @@ import { Logo } from '../../components/brand/Logo';
 import { LocationPicker } from '../../components/map/LocationPicker';
 import { Button } from '../../components/ui/Button';
 import { Field, Input } from '../../components/ui/Field';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { PasswordInput } from './PasswordInput';
 
 const BENEFITS = [
@@ -153,7 +154,7 @@ export default function RestaurantApply() {
                         }} />}
                     </Field>
                     <Field label="Teléfono del local (opcional)" error={errors.phone}>
-                      {(props) => <Input {...props} type="tel" inputMode="tel" placeholder="2222-2222" value={values.phone} onChange={set('phone')} />}
+                      {(props) => <PhoneInput {...props} placeholder="2222-2222" value={values.phone} onChange={(phone) => setValues((c) => ({ ...c, phone }))} />}
                     </Field>
                   </div>
                 </fieldset>
@@ -169,7 +170,7 @@ export default function RestaurantApply() {
                       {(props) => <Input {...props} type="email" autoComplete="email" value={values.owner_email} onChange={set('owner_email')} />}
                     </Field>
                     <Field label="Teléfono" error={errors['owner.phone']}>
-                      {(props) => <Input {...props} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="8888-8888" value={values.owner_phone} onChange={set('owner_phone')} />}
+                      {(props) => <PhoneInput {...props} autoComplete="tel-national" value={values.owner_phone} onChange={(owner_phone) => setValues((c) => ({ ...c, owner_phone }))} />}
                     </Field>
                     <Field label="Contraseña" hint="Al menos 8 caracteres." error={errors['owner.password']}>
                       {(props) => <PasswordInput {...props} autoComplete="new-password" value={values.owner_password} onChange={set('owner_password')} />}

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { allowedNext, fromCourierApply, homeFor, useAuth } from '../../context/AuthContext';
 import { errorMessage, fieldErrors } from '../../lib/api';
 import { Field, Input } from '../../components/ui/Field';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Button } from '../../components/ui/Button';
 import { AuthShell } from './AuthShell';
 import { PasswordInput } from './PasswordInput';
@@ -53,7 +54,7 @@ export default function Register() {
           {(props) => <Input {...props} type="email" autoComplete="email" value={values.email} onChange={set('email')} />}
         </Field>
         <Field label="Teléfono" hint="El repartidor te llama a este número si hace falta." error={errors.phone}>
-          {(props) => <Input {...props} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="8888-8888" value={values.phone} onChange={set('phone')} />}
+          {(props) => <PhoneInput {...props} autoComplete="tel-national" value={values.phone} onChange={(phone) => setValues((c) => ({ ...c, phone }))} />}
         </Field>
         <Field label="Contraseña" hint="Al menos 8 caracteres." error={errors.password}>
           {(props) => <PasswordInput {...props} autoComplete="new-password" value={values.password} onChange={set('password')} />}

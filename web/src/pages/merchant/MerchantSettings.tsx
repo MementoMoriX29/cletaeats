@@ -7,6 +7,7 @@ import type { Store } from '../../lib/types';
 import { Cover } from '../../components/brand/Cover';
 import { Button } from '../../components/ui/Button';
 import { Field, Input, TextArea } from '../../components/ui/Field';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { PageSpinner } from '../../components/ui/Spinner';
 import { PasswordForm, ProfileForm } from '../../components/account/ProfileForms';
 
@@ -63,10 +64,10 @@ export default function MerchantSettings() {
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Teléfono del local" error={errors.phone}>
-            {(props) => <Input {...props} type="tel" value={form.phone} onChange={set('phone')} />}
+            {(props) => <PhoneInput {...props} placeholder="2222-2222" value={form.phone} onChange={(phone) => setForm((c) => ({ ...c, phone }))} />}
           </Field>
           <Field label="Número de SINPE Móvil" hint="Donde los clientes te pagan por SINPE." error={errors.sinpe_phone}>
-            {(props) => <Input {...props} type="tel" value={form.sinpe_phone} onChange={set('sinpe_phone')} />}
+            {(props) => <PhoneInput {...props} value={form.sinpe_phone} onChange={(sinpe_phone) => setForm((c) => ({ ...c, sinpe_phone }))} />}
           </Field>
         </div>
         <Field label="Tiempo de preparación habitual (minutos)" hint="Se usa para calcular la hora de llegada. Podés ajustarlo en cada pedido." error={errors.prep_minutes}>

@@ -14,6 +14,7 @@ import { LocationPicker } from '../../components/map/LocationPicker';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Field, Input, TextArea } from '../../components/ui/Field';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Modal } from '../../components/ui/Modal';
 import { RatingLabel } from '../../components/ui/Stars';
 import { PageSpinner } from '../../components/ui/Spinner';
@@ -128,7 +129,7 @@ function RestaurantDialog({ editing, onClose, onCreated }: {
             )}
           </Field>
           <Field label="Teléfono del local (opcional)" error={errors.phone}>
-            {(props) => <Input {...props} type="tel" value={form.phone} onChange={set('phone')} />}
+            {(props) => <PhoneInput {...props} placeholder="2222-2222" value={form.phone} onChange={(phone) => setForm((c) => ({ ...c, phone }))} />}
           </Field>
         </div>
 
@@ -166,7 +167,7 @@ function RestaurantDialog({ editing, onClose, onCreated }: {
                   {(props) => <Input {...props} type="email" className="bg-white" value={form.owner_email} onChange={set('owner_email')} />}
                 </Field>
                 <Field label="Teléfono" error={errors['owner.phone']}>
-                  {(props) => <Input {...props} type="tel" className="bg-white" value={form.owner_phone} onChange={set('owner_phone')} />}
+                  {(props) => <PhoneInput {...props} className="bg-white" value={form.owner_phone} onChange={(owner_phone) => setForm((c) => ({ ...c, owner_phone }))} />}
                 </Field>
               </div>
             </div>
