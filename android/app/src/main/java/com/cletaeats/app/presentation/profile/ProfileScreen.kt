@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +76,8 @@ fun ProfileScreen(
     val newPassword by viewModel.newPassword.collectAsStateWithLifecycle()
     val passwordForm by viewModel.passwordForm.collectAsStateWithLifecycle()
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
+    // Al guardar se baja el teclado, para que se vea el aviso y el resto de la pantalla
+    val focusManager = LocalFocusManager.current
 
     Scaffold(bottomBar = { MainBottomBar(MainTab.ACCOUNT, onTab) }, containerColor = White) { padding ->
         Column(
@@ -87,7 +90,7 @@ fun ProfileScreen(
         ) {
             PageTitle("Mi cuenta")
             when (val state = profile) {
-                is UiState.Error -> ErrorState(viewModel::load)
+                is UiState.Error -> ErrorState(viewModel::load, message = state.message)
                 is UiState.Success -> {
                     val user = state.data
                     // Datos personales
@@ -103,7 +106,7 @@ fun ProfileScreen(
                             CletaInput(user.email, {}, enabled = false)
                         }
                         if (profileForm.fields.isEmpty()) profileForm.error?.let { ErrorText(it) }
-                        CletaButton("Guardar cambios", viewModel::saveProfile, loading = profileForm.saving)
+                        CletaButton("Guardar cambios", { focusManager.clearFocus(); viewModel.saveProfile() }, loading = profileForm.saving)
                     }
 
                     // Direcciones
@@ -127,7 +130,7 @@ fun ProfileScreen(
                         if (passwordForm.fields.isEmpty()) passwordForm.error?.let { ErrorText(it) }
                         CletaButton(
                             "Cambiar contraseña",
-                            viewModel::changePassword,
+                            { focusManager.clearFocus(); viewModel.changePassword() },
                             variant = ButtonVariant.Outline,
                             enabled = currentPassword.isNotEmpty() && newPassword.isNotEmpty(),
                             loading = passwordForm.saving

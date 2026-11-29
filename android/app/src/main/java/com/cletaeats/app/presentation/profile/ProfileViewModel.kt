@@ -121,12 +121,26 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // Se borra al instante, pero durante unos segundos se puede deshacer (como en Gmail)
     fun deleteAddress(address: AddressDto) {
         if (_deleting.value) return
         viewModelScope.launch {
             _deleting.value = true
-            val result = app.addressRepository.delete(address.id)
-            if (result is ApiResult.Failure) Toasts.error(result.message)
+            val repository = app.addressRepository
+            val index = repository.addresses.value?.indexOfFirst { it.id == address.id } ?: 0
+            val wasSelected = repository.isSelected(address.id)
+            when (val result = repository.delete(address.id)) {
+                is ApiResult.Ok -> Toasts.withAction("Borraste «${address.label}»", "Deshacer") {
+                    // El aviso vive más que esta pantalla: se recupera aunque ya se haya salido de Mi cuenta
+                    app.applicationScope.launch {
+                        when (val restored = repository.restore(address, index, wasSelected)) {
+                            is ApiResult.Ok -> Toasts.success("Dirección recuperada")
+                            is ApiResult.Failure -> Toasts.error(restored.message)
+                        }
+                    }
+                }
+                is ApiResult.Failure -> Toasts.error(result.message)
+            }
             _deleting.value = false
         }
     }

@@ -142,7 +142,7 @@ fun RestaurantScreen(
                         modifier = Modifier.padding(top = 48.dp)
                     )
                 } else {
-                    ErrorState(viewModel::load)
+                    ErrorState(viewModel::load, message = current.message)
                 }
             }
             else -> Column(Modifier.fillMaxSize().statusBarsPadding()) {

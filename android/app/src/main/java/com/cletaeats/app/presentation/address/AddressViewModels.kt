@@ -8,6 +8,7 @@ import com.cletaeats.app.CletaEatsApp
 import com.cletaeats.app.core.location.GeoPoint
 import com.cletaeats.app.core.location.ReverseGeocoder
 import com.cletaeats.app.core.location.currentLocation
+import com.cletaeats.app.core.location.isLocationEnabled
 import com.cletaeats.app.core.location.isInCostaRica
 import com.cletaeats.app.core.network.ApiResult
 import com.cletaeats.app.data.remote.dto.AddressRequest
@@ -102,6 +103,10 @@ class AddressEditorViewModel(application: Application, savedStateHandle: SavedSt
     }
 
     fun useMyLocation() {
+        if (!isLocationEnabled(app)) {
+            Toasts.error("La ubicación del celular está apagada. Activala en los ajustes o marcá el punto en el mapa.", 6000)
+            return
+        }
         viewModelScope.launch {
             _locating.value = true
             val point = currentLocation(app)

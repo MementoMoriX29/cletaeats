@@ -206,6 +206,10 @@ fun CheckoutScreen(
                         modifier = Modifier.width(128.dp)
                     )
                 }
+                if (customTip.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Máximo ${money(MAX_TIP)}", style = MaterialTheme.typography.bodySmall, color = Ink3)
+                }
             }
 
             Spacer(Modifier.height(32.dp))
@@ -369,7 +373,7 @@ private fun CardForm(
             Field("Código de seguridad", Modifier.weight(1f), error = errors["cvc"]) { isError ->
                 CletaInput(
                     value = form.cardCvc,
-                    onValueChange = { value -> onUpdate("cvc") { it.copy(cardCvc = CardGateway.digits(value).take(4)) } },
+                    onValueChange = { value -> onUpdate("cvc") { it.copy(cardCvc = CardGateway.digits(value).take(CardGateway.cvcLength(it.cardNumber))) } },
                     placeholder = if (brand == CardGateway.Brand.AMEX) "4 dígitos" else "3 dígitos",
                     isError = isError,
                     keyboardType = KeyboardType.NumberPassword

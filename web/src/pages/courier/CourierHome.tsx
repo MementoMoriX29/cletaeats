@@ -151,7 +151,8 @@ function ActiveDelivery({ order, location }: { order: Order; location: ReturnTyp
   const cash = order.payment.method === 'cash';
   const total = order.pricing.total ?? 0;
   const change = cash && order.payment.cash_change_for ? order.payment.cash_change_for - total : null;
-  const mapsUrl = (p: { lat: number; lng: number }) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=bicycling`;
+  // Sin forzar el modo: Google Maps no tiene rutas en bicicleta en Costa Rica y mostraría "fuera del área de cobertura"
+  const mapsUrl = (p: { lat: number; lng: number }) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
   return (
     <section className="space-y-4">

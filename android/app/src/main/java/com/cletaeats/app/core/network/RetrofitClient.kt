@@ -31,9 +31,10 @@ class RetrofitClient private constructor(sessionManager: SessionManager) {
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(AuthInterceptor(sessionManager))   // JWT en cada request
         .addInterceptor(loggingInterceptor)                 // Logs en modo debug
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
+        // Si el servidor no contesta, mejor avisar pronto que dejar el círculo girando
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
     private val retrofit = Retrofit.Builder()

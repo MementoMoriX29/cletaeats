@@ -82,7 +82,7 @@ fun OrdersScreen(
         ) {
             item { PageTitle("Mis pedidos") }
             when {
-                state is UiState.Error -> item { ErrorState(viewModel::retry) }
+                state is UiState.Error -> item { ErrorState(viewModel::retry, message = (state as UiState.Error).message) }
                 orders == null -> item { PageSpinner() }
                 orders.isEmpty() -> item {
                     EmptyState(

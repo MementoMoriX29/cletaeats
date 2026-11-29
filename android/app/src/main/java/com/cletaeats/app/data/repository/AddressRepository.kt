@@ -64,6 +64,22 @@ class AddressRepository(private val api: AddressApiService, private val places: 
 
     suspend fun select(address: AddressDto) = places.save(address.toPlace())
 
+    suspend fun isSelected(id: Int): Boolean = places.place.first()?.addressId == id
+
+    /** Deshacer un borrado: se vuelve a crear con los mismos datos, en el mismo lugar de la lista. */
+    suspend fun restore(address: AddressDto, index: Int, wasSelected: Boolean): ApiResult<AddressDto> {
+        val result = apiCall { api.create(AddressRequest(address.label, address.line, address.details, address.lat, address.lng)) }
+        if (result is ApiResult.Ok) {
+            _addresses.update { list ->
+                val current = (list ?: emptyList()).toMutableList()
+                current.add(index.coerceIn(0, current.size), result.data)
+                current
+            }
+            if (wasSelected) places.save(result.data.toPlace())
+        }
+        return result
+    }
+
     private suspend fun syncPlace(addresses: List<AddressDto>) {
         val current = places.place.first()
         if (current?.addressId != null && addresses.any { it.id == current.addressId }) return

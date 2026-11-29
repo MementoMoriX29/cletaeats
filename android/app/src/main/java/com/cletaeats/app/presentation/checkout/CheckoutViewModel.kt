@@ -49,7 +49,8 @@ data class PaymentForm(
 data class QuoteState(val quote: QuoteDto? = null, val loading: Boolean = false, val error: String? = null)
 
 val TIPS = listOf(0, 500, 1000, 1500)
-private const val MAX_TIP = 10_000
+/** Propina máxima: la misma que acepta el servidor (backend/src/services/pricing.js). */
+const val MAX_TIP = 10_000
 
 /**
  * Confirmar el pedido: dirección, pago, propina y resumen, igual que en la web.
@@ -155,8 +156,10 @@ class CheckoutViewModel(application: Application) : AndroidViewModel(application
         _customTip.value = ""
     }
 
+    // Solo números y nunca más que el máximo: si escribe 20 000, el campo se queda en 10 000 (y la pantalla avisa)
     fun setCustomTip(value: String) {
-        _customTip.value = value.filter(Char::isDigit).take(5)
+        val digits = value.filter(Char::isDigit).trimStart('0').take(6)
+        _customTip.value = if ((digits.toIntOrNull() ?: 0) > MAX_TIP) MAX_TIP.toString() else digits
     }
 
     fun retryQuote() {

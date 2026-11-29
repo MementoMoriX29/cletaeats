@@ -1,5 +1,8 @@
 package com.cletaeats.app.presentation.components
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,6 +10,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -192,10 +197,11 @@ fun Skeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NoConnectionBanner(isConnected: Boolean) {
-    AnimatedVisibility(visible = !isConnected, enter = slideInVertically() + fadeIn(), exit = slideOutVertically() + fadeOut()) {
+fun NoConnectionBanner(isConnected: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(visible = !isConnected, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        // Va arriba de todo, en todas las pantallas: el fondo amarillo también cubre la barra de estado
         Row(
-            Modifier.fillMaxWidth().background(Warning50).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier.fillMaxWidth().background(Warning50).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
@@ -209,7 +215,15 @@ fun NoConnectionBanner(isConnected: Boolean) {
 
 object Toasts {
     enum class Kind { Success, Error, Plain }
-    data class Toast(val id: Long, val message: String, val kind: Kind, val durationMs: Long)
+    /** [actionLabel] + [onAction]: un botón dentro del aviso, por ejemplo "Deshacer". */
+    data class Toast(
+        val id: Long,
+        val message: String,
+        val kind: Kind,
+        val durationMs: Long,
+        val actionLabel: String? = null,
+        val onAction: (() -> Unit)? = null
+    )
 
     private val _current = MutableStateFlow<Toast?>(null)
     val current: StateFlow<Toast?> = _current.asStateFlow()
@@ -218,6 +232,11 @@ object Toasts {
     fun success(message: String, durationMs: Long = 3500) = show(message, Kind.Success, durationMs)
     fun error(message: String, durationMs: Long = 3500) = show(message, Kind.Error, durationMs)
     fun plain(message: String, durationMs: Long = 3500) = show(message, Kind.Plain, durationMs)
+
+    /** Aviso con un botón ("Borraste «Casa» · Deshacer"). Dura más para dar tiempo de tocarlo. */
+    fun withAction(message: String, actionLabel: String, durationMs: Long = 6000, onAction: () -> Unit) {
+        _current.value = Toast(++nextId, message, Kind.Plain, durationMs, actionLabel, onAction)
+    }
 
     private fun show(message: String, kind: Kind, durationMs: Long) {
         _current.value = Toast(++nextId, message, kind, durationMs)
@@ -262,7 +281,21 @@ fun ToastHost(modifier: Modifier = Modifier) {
                         Toasts.Kind.Error -> ToastIcon(Lucide.X, Danger600)
                         Toasts.Kind.Plain -> Unit
                     }
-                    Text(current.message, style = MaterialTheme.typography.labelLarge, color = White)
+                    Text(current.message, style = MaterialTheme.typography.labelLarge, color = White, modifier = Modifier.weight(1f, fill = false))
+                    if (current.actionLabel != null && current.onAction != null) {
+                        Text(
+                            current.actionLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Accent400,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(role = Role.Button) {
+                                    Toasts.dismiss(current.id)
+                                    current.onAction.invoke()
+                                }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }

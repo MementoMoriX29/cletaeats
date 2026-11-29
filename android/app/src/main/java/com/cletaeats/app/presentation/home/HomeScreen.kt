@@ -78,7 +78,6 @@ import com.cletaeats.app.presentation.components.EmptyState
 import com.cletaeats.app.presentation.components.ErrorState
 import com.cletaeats.app.presentation.components.MainBottomBar
 import com.cletaeats.app.presentation.components.MainTab
-import com.cletaeats.app.presentation.components.NoConnectionBanner
 import com.cletaeats.app.presentation.components.RatingLabel
 import com.cletaeats.app.presentation.components.Skeleton
 import com.cletaeats.app.presentation.components.TextLink
@@ -116,7 +115,6 @@ fun HomeScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val restaurants by viewModel.restaurants.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
-    val isConnected by viewModel.isConnected.collectAsStateWithLifecycle()
 
     var choosingAddress by rememberSaveable { mutableStateOf(false) }
     var cartOpen by rememberSaveable { mutableStateOf(false) }
@@ -147,7 +145,6 @@ fun HomeScreen(
         containerColor = White
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            NoConnectionBanner(isConnected)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 24.dp, bottom = 64.dp)) {
                 if (place == null) {
                     item { ChooseAddressBanner(chooseAddress, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) }
@@ -182,7 +179,7 @@ fun HomeScreen(
                             ) { onRestaurantClick(restaurant.id) }
                         }
                     }
-                    is UiState.Error -> item { ErrorState(viewModel::retry) }
+                    is UiState.Error -> item { ErrorState(viewModel::retry, message = state.message) }
                     else -> items(4) {
                         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
                             Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f))

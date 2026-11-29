@@ -134,7 +134,8 @@ val INCIDENT_REASONS = listOf(
 
 // ── Barra de progreso en cuatro tramos (el tramo en curso se anima) ───────────
 
-private val STEPS = listOf("Confirmado", "Preparando", "Retirando", "En camino")
+// Cada tramo nombra lo que pasa mientras se llena: con el pedido sin aceptar, el primero es "Confirmando"
+private val STEPS = listOf("Confirmando", "Preparando", "Retirando", "En camino")
 private val CURRENT_STEP = mapOf("pending" to 0, "accepted" to 1, "ready" to 2, "picked_up" to 3, "delivered" to 4)
 
 @Composable

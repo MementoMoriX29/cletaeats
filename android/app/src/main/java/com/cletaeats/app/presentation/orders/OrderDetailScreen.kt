@@ -73,6 +73,7 @@ import com.cletaeats.app.presentation.components.firstName
 import com.cletaeats.app.presentation.components.isActiveStatus
 import com.cletaeats.app.presentation.components.money
 import com.cletaeats.app.presentation.components.paymentLabel
+import com.cletaeats.app.presentation.components.plural
 import com.cletaeats.app.ui.icons.Lucide
 import com.cletaeats.app.ui.theme.Brand50
 import com.cletaeats.app.ui.theme.Canvas
@@ -133,7 +134,7 @@ fun OrderDetailScreen(
                     modifier = Modifier.padding(top = 48.dp)
                 )
             } else {
-                ErrorState(viewModel::retry)
+                ErrorState(viewModel::retry, message = current.message)
             }
             else -> PageSpinner()
         }
@@ -249,7 +250,7 @@ private fun Detail(
             if (order.status == "delivered" && order.rating == null) RatingCard(order, busy, onRate)
             order.rating?.let { rating ->
                 Text(
-                    "Calificaste con ${rating.courierStars} estrellas al repartidor y ${rating.restaurantStars} al restaurante.",
+                    "Calificaste con ${plural(rating.courierStars, "estrella", "estrellas")} al repartidor y ${rating.restaurantStars} al restaurante.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink2,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Canvas).padding(horizontal = 16.dp, vertical = 12.dp)

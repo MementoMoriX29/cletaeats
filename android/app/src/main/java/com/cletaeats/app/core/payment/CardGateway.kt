@@ -47,6 +47,9 @@ object CardGateway {
         }
     }
 
+    /** Largo del código de seguridad según la marca: 4 en American Express, 3 en las demás (4 mientras no se sepa). */
+    fun cvcLength(number: String): Int = detectBrand(digits(number))?.cvcLength ?: 4
+
     fun formatExpiry(value: String): String {
         val raw = digits(value).take(4)
         return if (raw.length > 2) "${raw.take(2)}/${raw.drop(2)}" else raw
@@ -80,8 +83,10 @@ object CardGateway {
         val parts = card.expiry.split("/")
         val month = parts.getOrNull(0)?.toIntOrNull()
         val year = parts.getOrNull(1)?.toIntOrNull()
-        if (month == null || year == null || month !in 1..12 || parts[1].length != 2) {
+        if (month == null || year == null || parts[1].length != 2) {
             errors["expiry"] = "Usá el formato MM/AA"
+        } else if (month !in 1..12) {
+            errors["expiry"] = "El mes tiene que estar entre 01 y 12"
         } else {
             val currentYear = today.get(Calendar.YEAR) % 100
             val currentMonth = today.get(Calendar.MONTH) + 1

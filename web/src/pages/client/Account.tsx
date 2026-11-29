@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { del, errorMessage, fieldErrors, post, put } from '../../lib/api';
 import type { Address } from '../../lib/types';
 import { useAuth } from '../../context/AuthContext';
-import { useDeliveryLocation } from '../../context/LocationContext';
+import { fromAddress, useDeliveryLocation } from '../../context/LocationContext';
 import { AddressForm, type AddressValues } from '../../components/address/AddressForm';
 import { PasswordForm, ProfileForm } from '../../components/account/ProfileForms';
 import { Button, IconButton } from '../../components/ui/Button';
@@ -42,14 +42,48 @@ function AddressEditor({ address, open, onClose }: { address: Address | null; op
 
 export default function Account() {
   const { logout } = useAuth();
-  const { addresses } = useDeliveryLocation();
+  const { addresses, location, setLocation } = useDeliveryLocation();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Address | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
 
+  // Deshacer un borrado: se vuelve a crear con los mismos datos (y si era la de entrega, vuelve a serlo)
+  const restore = useMutation({
+    mutationFn: ({ address }: { address: Address; wasSelected: boolean }) =>
+      post<Address>('/me/addresses', { label: address.label, line: address.line, details: address.details, lat: address.lat, lng: address.lng }),
+    onSuccess: (created, { wasSelected }) => {
+      if (wasSelected) setLocation(fromAddress(created));
+      queryClient.invalidateQueries({ queryKey: ['addresses'] });
+      toast.success('Dirección recuperada');
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  // Se borra al instante, pero durante unos segundos se puede deshacer (como en Gmail)
   const remove = useMutation({
-    mutationFn: (id: number) => del(`/me/addresses/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['addresses'] }),
+    mutationFn: (address: Address) => del(`/me/addresses/${address.id}`),
+    onSuccess: (_data, address) => {
+      const wasSelected = location?.addressId === address.id;
+      queryClient.invalidateQueries({ queryKey: ['addresses'] });
+      toast(
+        (t) => (
+          <span className="flex items-center gap-3">
+            <span>Borraste «{address.label}»</span>
+            <button
+              type="button"
+              className="font-bold text-accent-400 hover:underline"
+              onClick={() => {
+                toast.dismiss(t.id);
+                restore.mutate({ address, wasSelected });
+              }}
+            >
+              Deshacer
+            </button>
+          </span>
+        ),
+        { duration: 6000 },
+      );
+    },
     onError: (error) => toast.error(errorMessage(error)),
   });
 
@@ -79,7 +113,7 @@ export default function Account() {
                   <p className="truncate text-sm text-ink-2">{address.line}{address.details ? `. ${address.details}` : ''}</p>
                 </div>
                 <IconButton label={`Editar ${address.label}`} onClick={() => { setEditing(address); setEditorOpen(true); }}><Pencil className="h-4 w-4" /></IconButton>
-                <IconButton label={`Borrar ${address.label}`} onClick={() => remove.mutate(address.id)} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></IconButton>
+                <IconButton label={`Borrar ${address.label}`} onClick={() => remove.mutate(address)} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></IconButton>
               </li>
             ))}
           </ul>

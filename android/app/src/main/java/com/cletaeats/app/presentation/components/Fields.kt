@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -256,7 +258,8 @@ fun <T> CletaSelect(
     modifier: Modifier = Modifier
 ) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val fieldWidth = maxWidth
         Row(
             Modifier
                 .fillMaxWidth()
@@ -271,7 +274,14 @@ fun <T> CletaSelect(
             Text(options.firstOrNull { it.first == value }?.second ?: "", style = InputText, modifier = Modifier.weight(1f))
             Icon(Lucide.ChevronDown, contentDescription = null, tint = Ink2, modifier = Modifier.size(16.dp))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        // El menú mide lo mismo que el campo, como el <select> de la web
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier = Modifier.width(fieldWidth),
+            shape = InputShape,
+            containerColor = White
+        ) {
             options.forEach { (option, label) ->
                 DropdownMenuItem(
                     text = { Text(label, style = MaterialTheme.typography.bodyLarge, color = Ink) },

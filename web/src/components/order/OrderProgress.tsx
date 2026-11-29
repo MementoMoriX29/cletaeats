@@ -1,7 +1,8 @@
 // Barra de progreso del pedido en cuatro tramos. El tramo en curso se anima (único movimiento automático de la app).
 import type { OrderStatus } from '../../lib/types';
 
-const STEPS = ['Confirmado', 'Preparando', 'Retirando', 'En camino'];
+// Cada tramo nombra lo que pasa mientras se llena: con el pedido sin aceptar, el primero es "Confirmando"
+const STEPS = ['Confirmando', 'Preparando', 'Retirando', 'En camino'];
 const CURRENT: Record<OrderStatus, number> = { pending: 0, accepted: 1, ready: 2, picked_up: 3, delivered: 4, cancelled: -1 };
 
 export function OrderProgress({ status }: { status: OrderStatus }) {

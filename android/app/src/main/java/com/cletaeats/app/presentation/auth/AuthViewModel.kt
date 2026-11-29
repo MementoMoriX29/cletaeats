@@ -23,6 +23,9 @@ data class AuthFormState(
     val fields: Map<String, String> = emptyMap()
 )
 
+// Lo mismo que acepta el servidor en lo básico: algo@algo.algo, sin espacios
+private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
 /**
  * Ingresar y crear la cuenta. Como en la web, la validación la hace el servidor: sus mensajes
  * (en español) se muestran debajo de cada campo o arriba del botón.
@@ -38,7 +41,18 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val doneChannel = Channel<Unit>(Channel.BUFFERED)
     val done = doneChannel.receiveAsFlow()
 
-    fun login(email: String, password: String) = submit("No pudimos iniciar tu sesión") { repository.login(email, password) }
+    fun login(email: String, password: String) {
+        // Lo obvio se revisa antes de ir al servidor, y el aviso queda debajo del campo que hay que corregir
+        val fields = buildMap {
+            if (!EMAIL.matches(email.trim())) put("email", "Ingresá un correo válido")
+            if (password.isEmpty()) put("password", "Escribí tu contraseña")
+        }
+        if (fields.isNotEmpty()) {
+            _state.value = AuthFormState(fields = fields)
+            return
+        }
+        submit("No pudimos iniciar tu sesión") { repository.login(email.trim(), password) }
+    }
 
     fun register(name: String, email: String, phone: String, password: String) =
         submit("No pudimos crear tu cuenta") { repository.register(name, email, phone, password) }

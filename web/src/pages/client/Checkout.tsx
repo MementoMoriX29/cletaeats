@@ -22,6 +22,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 
 const TIPS = [0, 500, 1000, 1500];
+// Propina máxima: la misma que acepta el servidor (backend/src/services/pricing.js)
+const MAX_TIP = 10000;
 const BRAND_LABEL = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' } as const;
 
 function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
@@ -69,7 +71,7 @@ export default function Checkout() {
 
   const addressId = location?.addressId;
   const items = useMemo(() => cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })), [cart.lines]);
-  const tipAmount = customTip ? Math.min(10000, Math.max(0, Math.round(Number(customTip) || 0))) : tip;
+  const tipAmount = customTip ? Math.min(MAX_TIP, Math.max(0, Math.round(Number(customTip) || 0))) : tip;
 
   const quote = useQuery({
     queryKey: ['quote', cart.restaurant?.id, items, addressId, tipAmount],
@@ -315,9 +317,15 @@ export default function Checkout() {
                   {amount ? money(amount) : 'Sin propina'}
                 </button>
               ))}
-              <Input aria-label="Otro monto de propina" inputMode="numeric" placeholder="Otro monto" value={customTip}
-                onChange={(e) => setCustomTip(digitsOnly(e.target.value).slice(0, 5))} className="h-9 w-32 rounded-full" />
+              {/* Nunca más que el máximo: si escribe 20 000, el campo se queda en 10 000 y lo explica abajo */}
+              <Input aria-label="Otro monto de propina" aria-describedby="tip-max" inputMode="numeric" placeholder="Otro monto" value={customTip}
+                onChange={(e) => {
+                  const value = digitsOnly(e.target.value).replace(/^0+/, '').slice(0, 6);
+                  setCustomTip(Number(value) > MAX_TIP ? String(MAX_TIP) : value);
+                }}
+                className="h-9 w-32 rounded-full" />
             </div>
+            {customTip && <p id="tip-max" className="mt-2 text-sm text-ink-3">Máximo {money(MAX_TIP)}</p>}
           </Section>
         </div>
 

@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import { plural } from '../../lib/format';
 import type { Rating } from '../../lib/types';
 
 // "4.6 (42)" con estrella. Sin calificaciones todavía: "Nuevo".
@@ -9,7 +10,7 @@ export function RatingLabel({ rating, className = '' }: { rating: Rating; classN
       <Star className="h-3.5 w-3.5 fill-accent-400 text-accent-400" aria-hidden="true" />
       <span className="font-semibold">{rating.average.toFixed(1)}</span>
       <span className="text-ink-3">({rating.count})</span>
-      <span className="sr-only">de 5, {rating.count} calificaciones</span>
+      <span className="sr-only">de 5, {plural(rating.count, 'calificación', 'calificaciones')}</span>
     </span>
   );
 }

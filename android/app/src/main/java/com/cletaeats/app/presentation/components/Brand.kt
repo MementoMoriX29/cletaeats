@@ -40,8 +40,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -222,6 +224,24 @@ fun ProductPhoto(imagePath: String?, modifier: Modifier = Modifier, muted: Boole
     )
 }
 
+private val CATEGORY_LABEL_WIDTH = 76.dp // 84 dp de la celda menos el relleno
+
+/**
+ * Achica la letra lo justo para que ninguna palabra quede partida a la mitad
+ * ("Hamburguesas" no se corta en "Hamburgues / as"). Si todas caben, deja el estilo igual.
+ */
+@Composable
+private fun wordsFitStyle(text: String, style: TextStyle, maxWidth: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, style, density) {
+        val maxPx = with(density) { maxWidth.toPx() }
+        val widest = text.split(' ').filter { it.isNotEmpty() }
+            .maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
+        if (widest <= maxPx) style else style.copy(fontSize = style.fontSize * (maxPx / widest * 0.97f))
+    }
+}
+
 /** Categoría del inicio: círculo de color con su ícono y el nombre debajo. */
 @Composable
 fun CategoryCircle(category: String, selected: Boolean, onClick: () -> Unit) {
@@ -247,7 +267,11 @@ fun CategoryCircle(category: String, selected: Boolean, onClick: () -> Unit) {
         }
         Text(
             category,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+            style = wordsFitStyle(
+                category,
+                MaterialTheme.typography.bodySmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                maxWidth = CATEGORY_LABEL_WIDTH
+            ),
             color = if (selected) Ink else Ink2,
             textAlign = TextAlign.Center,
             maxLines = 2

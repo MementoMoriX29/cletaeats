@@ -158,7 +158,7 @@ function History() {
           <p className="w-16 font-bold">#{order.id}</p>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm">{order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</p>
-            <p className="text-sm text-ink-3">{order.client_name}, {dateTime(order.created_at)}{order.cancel_reason ? `. ${order.cancel_reason}` : ''}</p>
+            <p className="text-sm text-ink-3">{order.client_name}, {dateTime(order.created_at)}{order.cancel_reason ? ` · ${order.cancel_reason}` : ''}</p>
           </div>
           <Badge tone={STATUS_BADGE[order.status].tone}>{STATUS_BADGE[order.status].label}</Badge>
           <p className="money hidden w-24 text-right text-sm font-semibold sm:block">{money(order.subtotal)}</p>

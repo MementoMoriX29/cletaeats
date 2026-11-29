@@ -123,13 +123,14 @@ fun LoginScreen(
         footer = { FooterLink("¿No tenés cuenta?", "Creá una", onRegister) }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Field("Correo") { isError ->
-                CletaInput(email, { email = it }, isError = isError, keyboardType = KeyboardType.Email)
+            Field("Correo", error = state.fields["email"]) { isError ->
+                CletaInput(email, { email = it; viewModel.clearField("email") }, isError = isError, keyboardType = KeyboardType.Email)
             }
-            Field("Contraseña") { isError ->
-                PasswordInput(password, { password = it }, isError = isError)
+            Field("Contraseña", error = state.fields["password"]) { isError ->
+                PasswordInput(password, { password = it; viewModel.clearField("password") }, isError = isError)
             }
-            state.error?.let { Notice(it) }
+            // Un error de un campo va debajo de ese campo; el resto ("Correo o contraseña incorrectos") va acá
+            if (state.fields.isEmpty()) state.error?.let { Notice(it) }
             CletaButton(
                 text = "Ingresar",
                 onClick = { viewModel.login(email, password) },

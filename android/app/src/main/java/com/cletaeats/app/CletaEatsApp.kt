@@ -5,12 +5,16 @@ import com.cletaeats.app.core.network.RetrofitClient
 import com.cletaeats.app.core.session.DeliveryPlaceStore
 import com.cletaeats.app.core.session.SessionManager
 import com.cletaeats.app.core.utils.ConnectivityObserver
+import com.cletaeats.app.core.utils.DeviceNetwork
 import com.cletaeats.app.data.local.db.CletaEatsDatabase
 import com.cletaeats.app.data.repository.AddressRepository
 import com.cletaeats.app.data.repository.AuthRepository
 import com.cletaeats.app.data.repository.CartRepository
 import com.cletaeats.app.data.repository.CatalogRepository
 import com.cletaeats.app.data.repository.OrderRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.osmdroid.config.Configuration
 import java.io.File
 
@@ -26,6 +30,9 @@ class CletaEatsApp : Application() {
     val deliveryPlaceStore by lazy { DeliveryPlaceStore.getInstance(this) }
     val connectivityObserver by lazy { ConnectivityObserver(this) }
 
+    /** Para trabajo que no debe cortarse al salir de una pantalla (por ejemplo, "Deshacer" en un aviso). */
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     private val retrofitClient by lazy { RetrofitClient.getInstance(sessionManager) }
     val authRepository by lazy { AuthRepository(retrofitClient.authApiService, sessionManager) }
     val catalogRepository by lazy { CatalogRepository(retrofitClient.catalogApiService) }
@@ -35,6 +42,7 @@ class CletaEatsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DeviceNetwork.init(this)
         // Mapa (osmdroid + OpenStreetMap). La política de uso de las teselas pide identificar la app,
         // y el caché va en la carpeta privada de la app (no necesita permisos de almacenamiento).
         Configuration.getInstance().apply {

@@ -38,4 +38,17 @@ class CardGatewayTest {
         assertTrue(CardGateway.validate(amex, today).isEmpty())
         assertEquals(setOf("cvc"), CardGateway.validate(amex.copy(cvc = "123"), today).keys)
     }
+
+    @Test
+    fun `explica cuando el mes no existe`() {
+        assertEquals("El mes tiene que estar entre 01 y 12", CardGateway.validate(valid.copy(expiry = "21/27"), today)["expiry"])
+        assertEquals("Usá el formato MM/AA", CardGateway.validate(valid.copy(expiry = "12/2"), today)["expiry"])
+    }
+
+    @Test
+    fun `el código de seguridad tiene el largo de la marca`() {
+        assertEquals(3, CardGateway.cvcLength("4242 4242"))
+        assertEquals(4, CardGateway.cvcLength("3782 82"))
+        assertEquals(4, CardGateway.cvcLength(""))
+    }
 }

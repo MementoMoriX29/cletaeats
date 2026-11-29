@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bike, MessageCircleWarning, Phone, RotateCcw, Store as StoreIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { errorMessage, fieldErrors, get, post } from '../../lib/api';
-import { clock, dateTime, money } from '../../lib/format';
+import { clock, dateTime, money, plural } from '../../lib/format';
 import { DEMO } from '../../lib/demo';
 import type { IncidentReason, Order } from '../../lib/types';
 import { useCart } from '../../context/CartContext';
@@ -214,7 +214,7 @@ export default function OrderDetail() {
           {order.status === 'delivered' && !order.rating && <RatingCard order={order} />}
           {order.rating && (
             <p className="rounded-2xl bg-canvas px-4 py-3 text-sm text-ink-2">
-              Calificaste con {order.rating.courier_stars} estrellas al repartidor y {order.rating.restaurant_stars} al restaurante.
+              Calificaste con {plural(order.rating.courier_stars ?? 0, 'estrella', 'estrellas')} al repartidor y {order.rating.restaurant_stars} al restaurante.
             </p>
           )}
 

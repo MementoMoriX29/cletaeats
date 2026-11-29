@@ -12,6 +12,7 @@ import { ButtonLink } from '../ui/Button';
 import { PageSpinner } from '../ui/Spinner';
 import { AddressDialog } from '../address/AddressDialog';
 import { CartDialog } from './CartDialog';
+import { plural } from '../../lib/format';
 
 function LocationButton() {
   const { location } = useDeliveryLocation();
@@ -127,7 +128,7 @@ export function ConsumerLayout() {
             {isClient && (
               <button type="button" onClick={() => setCartOpen(true)}
                 className="relative inline-flex h-10 items-center gap-1.5 rounded-full px-3 font-semibold hover:bg-canvas"
-                aria-label={`Carrito, ${cart.count} productos`}>
+                aria-label={`Carrito, ${plural(cart.count, 'producto', 'productos')}`}>
                 <ShoppingBag className="h-5 w-5" />
                 {cart.count > 0 && <span className="money rounded-full bg-brand-600 px-1.5 text-xs text-white">{cart.count}</span>}
               </button>
