@@ -1,34 +1,39 @@
 package com.cletaeats.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-// Esquema de color oscuro Material3 — alineado con paleta CletaEats
-private val DarkColorScheme = darkColorScheme(
-    primary = Primary,
-    onPrimary = OnPrimary,
-    secondary = Primary,
-    onSecondary = OnPrimary,
-    background = Background,
-    onBackground = TextPrimary,
-    surface = Surface,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceVariant,
-    onSurfaceVariant = TextSecondary,
-    error = Error,
-    onError = TextPrimary,
+// Tema claro con los colores de la web, para que la app y el sitio se vean como el mismo producto
+private val LightColorScheme = lightColorScheme(
+    primary = Brand600,
+    onPrimary = White,
+    primaryContainer = Brand50,
+    onPrimaryContainer = Brand800,
+    secondary = Ink,
+    onSecondary = White,
+    background = White,
+    onBackground = Ink,
+    surface = White,
+    onSurface = Ink,
+    surfaceVariant = Canvas,
+    onSurfaceVariant = Ink2,
+    surfaceContainerLowest = White,
+    surfaceContainerLow = White,
+    surfaceContainer = White,
+    surfaceContainerHigh = White,
+    surfaceContainerHighest = Canvas,
+    outline = LineStrong,
+    outlineVariant = Line,
+    error = Danger600,
+    onError = White,
+    scrim = Ink
 )
 
-/**
- * Tema global de CletaEats.
- * Forced dark mode — la app no soporta tema claro intencionalmente
- * para mantener la estética de apps de delivery modernas (Uber Eats, Didi Food).
- */
 @Composable
 fun CletaEatsTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = DarkColorScheme,
+        colorScheme = LightColorScheme,
         typography = CletaEatsTypography,
         content = content
     )

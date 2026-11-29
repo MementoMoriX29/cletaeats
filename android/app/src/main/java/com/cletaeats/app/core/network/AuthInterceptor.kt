@@ -28,8 +28,9 @@ class AuthInterceptor(private val sessionManager: SessionManager) : Interceptor 
 
         val response = chain.proceed(request)
 
-        // JWT expirado o inválido → limpiar sesión y notificar al NavGraph
-        if (response.code == 401) {
+        // JWT expirado o inválido → limpiar sesión y notificar al NavGraph.
+        // Solo si la petición llevaba sesión: un 401 al ingresar es "contraseña incorrecta", no sesión vencida.
+        if (response.code == 401 && !token.isNullOrEmpty()) {
             runBlocking { sessionManager.clearSession() }
             AuthEventBus.emitSessionExpired()
         }

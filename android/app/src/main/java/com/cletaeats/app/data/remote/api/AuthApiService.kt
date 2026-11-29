@@ -19,12 +19,13 @@ interface AuthApiService {
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<SessionResponse>
 
-    @POST("auth/register-courier")
-    suspend fun registerCourier(@Body request: CourierApplicationRequest): Response<SessionResponse>
-
     @GET("me")
     suspend fun getProfile(): Response<UserDto>
 
     @PUT("me")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): Response<UserDto>
+
+    // Devuelve una sesión nueva: las demás sesiones abiertas se cierran
+    @PUT("me/password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<SessionResponse>
 }

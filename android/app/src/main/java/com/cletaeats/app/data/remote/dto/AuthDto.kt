@@ -18,15 +18,10 @@ data class RegisterRequest(
     val password: String
 )
 
-// POST /auth/register-courier — cuenta nueva + solicitud de repartidor (pendiente hasta que soporte la apruebe;
-// mientras tanto la cuenta ya sirve para pedir comida)
-data class CourierApplicationRequest(
-    val name: String,
-    val email: String,
-    val phone: String,
-    val password: String,
-    @SerializedName("national_id") val nationalId: String,
-    val vehicle: String        // "bicicleta" | "scooter" | "moto"
+// PUT /me/password
+data class ChangePasswordRequest(
+    @SerializedName("current_password") val currentPassword: String,
+    @SerializedName("new_password") val newPassword: String
 )
 
 // PUT /me
@@ -64,7 +59,9 @@ data class CourierProfileDto(
 data class ApiErrorResponse(
     val error: String? = null,
     val code: String? = null,
-    val fields: Map<String, String>? = null
+    val fields: Map<String, String>? = null,
+    // CART_CHANGED: productos que se agotaron mientras tanto
+    @SerializedName("unavailable_product_ids") val unavailableProductIds: List<Int>? = null
 )
 
 data class MessageResponse(

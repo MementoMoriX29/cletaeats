@@ -2,69 +2,53 @@ package com.cletaeats.app
 
 import android.app.Application
 import com.cletaeats.app.core.network.RetrofitClient
+import com.cletaeats.app.core.session.DeliveryPlaceStore
 import com.cletaeats.app.core.session.SessionManager
 import com.cletaeats.app.core.utils.ConnectivityObserver
 import com.cletaeats.app.data.local.db.CletaEatsDatabase
-import com.cletaeats.app.data.remote.api.AuthApiService
-import com.cletaeats.app.data.remote.api.DeliveryApiService
-import com.cletaeats.app.data.remote.api.OrderApiService
-import com.cletaeats.app.data.remote.api.RestaurantApiService
+import com.cletaeats.app.data.repository.AddressRepository
 import com.cletaeats.app.data.repository.AuthRepository
-import com.cletaeats.app.data.repository.DeliveryRepository
+import com.cletaeats.app.data.repository.CartRepository
+import com.cletaeats.app.data.repository.CatalogRepository
 import com.cletaeats.app.data.repository.OrderRepository
-import com.cletaeats.app.data.repository.RestaurantRepository
+import org.osmdroid.config.Configuration
+import java.io.File
 
 /**
- * Patrón Singleton: Application actúa como contenedor de dependencias (DI manual).
- * Una única instancia vive durante todo el ciclo de vida de la app.
- *
- * Inicializa Room, SessionManager y Retrofit de forma lazy para no bloquear
- * el hilo principal durante el arranque de la app.
- *
- * Todos los singletons se exponen aquí para que los ViewModels los accedan
- * via (context.applicationContext as CletaEatsApp), evitando un framework
- * de DI externo para mantener la simplicidad académica del proyecto.
+ * Contenedor de dependencias de la app (inyección manual): una sola instancia de la base local,
+ * la sesión, Retrofit y los repositorios. Los ViewModels los toman de aquí.
+ * Todo es lazy para no hacer trabajo al abrir la app que todavía no se necesita.
  */
 class CletaEatsApp : Application() {
 
-    // Base de datos Room — Singleton (ver CletaEatsDatabase)
     val database by lazy { CletaEatsDatabase.getDatabase(this) }
-
-    // Gestión de sesión JWT — Singleton con DataStore
     val sessionManager by lazy { SessionManager.getInstance(this) }
-
-    // Observer de conectividad — compartido entre repositorios
+    val deliveryPlaceStore by lazy { DeliveryPlaceStore.getInstance(this) }
     val connectivityObserver by lazy { ConnectivityObserver(this) }
 
-    // RetrofitClient — Singleton que crea todos los servicios Retrofit
     private val retrofitClient by lazy { RetrofitClient.getInstance(sessionManager) }
+    val authRepository by lazy { AuthRepository(retrofitClient.authApiService, sessionManager) }
+    val catalogRepository by lazy { CatalogRepository(retrofitClient.catalogApiService) }
+    val orderRepository by lazy { OrderRepository(retrofitClient.orderApiService) }
+    val addressRepository by lazy { AddressRepository(retrofitClient.addressApiService, deliveryPlaceStore) }
+    val cartRepository by lazy { CartRepository(database.cartDao()) }
 
-    // Servicios Retrofit — creados lazy por RetrofitClient
-    val authApiService: AuthApiService by lazy { retrofitClient.authApiService }
-    val restaurantApiService: RestaurantApiService by lazy { retrofitClient.restaurantApiService }
-    val orderApiService: OrderApiService by lazy { retrofitClient.orderApiService }
-    val deliveryApiService: DeliveryApiService by lazy { retrofitClient.deliveryApiService }
+    override fun onCreate() {
+        super.onCreate()
+        // Mapa (osmdroid + OpenStreetMap). La política de uso de las teselas pide identificar la app,
+        // y el caché va en la carpeta privada de la app (no necesita permisos de almacenamiento).
+        Configuration.getInstance().apply {
+            load(this@CletaEatsApp, getSharedPreferences("osmdroid", MODE_PRIVATE))
+            userAgentValue = BuildConfig.APPLICATION_ID
+            osmdroidBasePath = File(cacheDir, "osmdroid")
+            osmdroidTileCache = File(cacheDir, "osmdroid/tiles")
+        }
+    }
 
-    // Repositorios — implementan patrón Repository (abstracción Room vs Retrofit)
-    val authRepository by lazy {
-        AuthRepository(authApiService, sessionManager)
-    }
-    val restaurantRepository by lazy {
-        RestaurantRepository(
-            restaurantApiService, database.restaurantDao(),
-            database.comboDao(), connectivityObserver
-        )
-    }
-    val orderRepository by lazy {
-        OrderRepository(
-            orderApiService, database.orderDao(),
-            database.cartDao(), connectivityObserver
-        )
-    }
-    val deliveryRepository by lazy {
-        DeliveryRepository(
-            deliveryApiService, orderApiService,
-            database.orderDao(), connectivityObserver
-        )
+    /** Al cerrar sesión o al entrar con otra cuenta: carrito y dirección eran de la cuenta anterior. */
+    suspend fun clearAccountData() {
+        cartRepository.clear()
+        deliveryPlaceStore.clear()
+        addressRepository.forget()
     }
 }

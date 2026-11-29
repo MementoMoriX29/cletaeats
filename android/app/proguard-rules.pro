@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Gson lee y escribe los DTO por reflexión: no se renombran ni se eliminan sus campos
+-keep class com.cletaeats.app.data.remote.dto.** { *; }
+-keepattributes Signature, *Annotation*

@@ -4,55 +4,57 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cletaeats.app.CletaEatsApp
-import com.cletaeats.app.core.utils.UiState
-import com.cletaeats.app.domain.model.User
+import com.cletaeats.app.domain.repository.AuthResult
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Patrón MVVM: ViewModel de autenticación.
- * Patrón Observer: loginState y registerState son StateFlow observados
- * por LoginScreen y RegisterScreen respectivamente.
- *
- * viewModelScope: las coroutines se cancelan automáticamente cuando
- * el ViewModel se destruye — evita memory leaks.
+ * Lo que muestra el formulario: si está enviando, el mensaje del servidor y los errores de cada campo.
+ * Ingresar muestra siempre el mensaje; el registro lo muestra solo si no vino marcado un campo (como la web).
+ */
+data class AuthFormState(
+    val loading: Boolean = false,
+    val error: String? = null,
+    val fields: Map<String, String> = emptyMap()
+)
+
+/**
+ * Ingresar y crear la cuenta. Como en la web, la validación la hace el servidor: sus mensajes
+ * (en español) se muestran debajo de cada campo o arriba del botón.
  */
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = (application as CletaEatsApp).authRepository
 
-    private val _loginState = MutableStateFlow<UiState<User>>(UiState.Idle)
-    val loginState: StateFlow<UiState<User>> = _loginState.asStateFlow()
+    private val _state = MutableStateFlow(AuthFormState())
+    val state: StateFlow<AuthFormState> = _state.asStateFlow()
 
-    // Al registrarse la sesión queda iniciada (clientes); los repartidores quedan en revisión
-    private val _registerState = MutableStateFlow<UiState<User>>(UiState.Idle)
-    val registerState: StateFlow<UiState<User>> = _registerState.asStateFlow()
+    // Sesión iniciada: la pantalla entra a la app
+    private val doneChannel = Channel<Unit>(Channel.BUFFERED)
+    val done = doneChannel.receiveAsFlow()
 
-    fun login(email: String, password: String) {
+    fun login(email: String, password: String) = submit("No pudimos iniciar tu sesión") { repository.login(email, password) }
+
+    fun register(name: String, email: String, phone: String, password: String) =
+        submit("No pudimos crear tu cuenta") { repository.register(name, email, phone, password) }
+
+    /** Al corregir un campo, su error se quita. */
+    fun clearField(field: String) = _state.update { it.copy(fields = it.fields - field) }
+
+    private fun submit(fallback: String, call: suspend () -> AuthResult) {
+        if (_state.value.loading) return
         viewModelScope.launch {
-            _loginState.value = UiState.Loading
-            _loginState.value = repository.login(email, password)
+            _state.value = AuthFormState(loading = true)
+            when (val result = call()) {
+                is AuthResult.Ok -> doneChannel.send(Unit)
+                is AuthResult.Failed -> _state.value = AuthFormState(error = result.message.ifBlank { fallback }, fields = result.fields)
+            }
+            if (_state.value.loading) _state.update { it.copy(loading = false) }
         }
-    }
-
-    fun registerCliente(nombre: String, email: String, telefono: String, password: String) {
-        viewModelScope.launch {
-            _registerState.value = UiState.Loading
-            _registerState.value = repository.registerCliente(nombre, email, telefono, password)
-        }
-    }
-
-    fun registerRepartidor(nombre: String, email: String, telefono: String, password: String, cedula: String, vehiculo: String) {
-        viewModelScope.launch {
-            _registerState.value = UiState.Loading
-            _registerState.value = repository.registerRepartidor(nombre, email, telefono, password, cedula, vehiculo)
-        }
-    }
-
-    fun resetState() {
-        _loginState.value = UiState.Idle
-        _registerState.value = UiState.Idle
     }
 }

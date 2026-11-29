@@ -31,8 +31,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Maps API Key inyectada en AndroidManifest.xml via manifestPlaceholders
-        manifestPlaceholders["MAPS_API_KEY"] = config("MAPS_API_KEY", "YOUR_MAPS_API_KEY_HERE")
+        // Modo demostración (igual que VITE_DEMO en la web): pagos simulados, sin llamadas ni transferencias reales.
+        // Para una instalación real: DEMO=false en local.properties o con -PDEMO=false.
+        buildConfigField("boolean", "DEMO", config("DEMO", "true"))
     }
 
     buildTypes {
@@ -77,8 +78,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    // Material Icons Extended — iconos adicionales (Delivery, Map, etc.)
-    implementation(libs.androidx.compose.material.icons.extended)
+    // Los íconos son los de Lucide, como en la web (ui/icons/Lucide.kt): no hace falta material-icons-extended
 
     // Core Android
     implementation(libs.androidx.core.ktx)
@@ -96,13 +96,10 @@ dependencies {
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp.logging)
 
-    // Room (base de datos local para offline-first)
+    // Room: el carrito queda guardado en el celular aunque se cierre la app
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)    // KSP genera implementaciones de DAO
-
-    // WorkManager — sincronización en background cuando vuelve la red
-    implementation(libs.androidx.work.runtime.ktx)
 
     // DataStore Preferences — sesión persistente (reemplaza SharedPreferences)
     implementation(libs.androidx.datastore.preferences)
@@ -110,19 +107,13 @@ dependencies {
     // Coroutines — async sin callbacks
     implementation(libs.kotlinx.coroutines.android)
 
-    // Lottie Compose — animaciones en pantallas vacías, carga y error
-    implementation(libs.lottie.compose)
-
-    // Google Maps Compose + Fused Location Provider
-    implementation(libs.maps.compose)
-    implementation(libs.play.services.maps)
+    // Mapa con OpenStreetMap (osmdroid): sin llave de API, como en la web
+    implementation(libs.osmdroid)
+    // Ubicación del celular (Fused Location Provider) para "Mi ubicación"
     implementation(libs.play.services.location)
 
-    // Coil — carga de imágenes asíncrona (logos restaurantes, combos)
+    // Coil — fotos de los restaurantes y de los platos
     implementation(libs.coil.compose)
-
-    // Accompanist Permissions — permisos de runtime en Compose (ubicación GPS)
-    implementation(libs.accompanist.permissions)
 
     // Testing
     testImplementation(libs.junit)

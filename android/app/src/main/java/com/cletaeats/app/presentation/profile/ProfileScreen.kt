@@ -1,294 +1,219 @@
 package com.cletaeats.app.presentation.profile
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cletaeats.app.core.utils.UiState
-import com.cletaeats.app.data.remote.dto.UserDto
-import com.cletaeats.app.presentation.components.CletaEatsTopBar
-import com.cletaeats.app.presentation.components.LoadingView
-import com.cletaeats.app.ui.theme.*
-import kotlinx.coroutines.launch
+import com.cletaeats.app.data.remote.dto.AddressDto
+import com.cletaeats.app.data.remote.dto.CourierProfileDto
+import com.cletaeats.app.presentation.components.Badge
+import com.cletaeats.app.presentation.components.ButtonSize
+import com.cletaeats.app.presentation.components.ButtonVariant
+import com.cletaeats.app.presentation.components.CletaButton
+import com.cletaeats.app.presentation.components.CletaIconButton
+import com.cletaeats.app.presentation.components.CletaInput
+import com.cletaeats.app.presentation.components.ErrorState
+import com.cletaeats.app.presentation.components.Field
+import com.cletaeats.app.presentation.components.MainBottomBar
+import com.cletaeats.app.presentation.components.MainTab
+import com.cletaeats.app.presentation.components.PageSpinner
+import com.cletaeats.app.presentation.components.PageTitle
+import com.cletaeats.app.presentation.components.PasswordInput
+import com.cletaeats.app.presentation.components.PhoneInput
+import com.cletaeats.app.presentation.components.SectionTitle
+import com.cletaeats.app.presentation.components.Tone
+import com.cletaeats.app.ui.icons.Lucide
+import com.cletaeats.app.ui.theme.Danger600
+import com.cletaeats.app.ui.theme.Ink
+import com.cletaeats.app.ui.theme.Ink2
+import com.cletaeats.app.ui.theme.Ink3
+import com.cletaeats.app.ui.theme.Line
+import com.cletaeats.app.ui.theme.White
+
+// Mi cuenta, igual que la web: datos personales, direcciones, contraseña y cerrar sesión.
 
 @Composable
 fun ProfileScreen(
-    onOpenDrawer: () -> Unit,
+    onTab: (MainTab) -> Unit,
+    onAddAddress: () -> Unit,
+    onEditAddress: (Int) -> Unit,
+    onLogout: () -> Unit,
     viewModel: ProfileViewModel = viewModel()
 ) {
-    val profileState by viewModel.profileState.collectAsStateWithLifecycle()
-    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
-    val userRole by viewModel.userRole.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val addresses by viewModel.addresses.collectAsStateWithLifecycle()
+    val name by viewModel.name.collectAsStateWithLifecycle()
+    val phone by viewModel.phone.collectAsStateWithLifecycle()
+    val profileForm by viewModel.profileForm.collectAsStateWithLifecycle()
+    val currentPassword by viewModel.currentPassword.collectAsStateWithLifecycle()
+    val newPassword by viewModel.newPassword.collectAsStateWithLifecycle()
+    val passwordForm by viewModel.passwordForm.collectAsStateWithLifecycle()
+    val deleting by viewModel.deleting.collectAsStateWithLifecycle()
 
-    var editMode by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    Scaffold(bottomBar = { MainBottomBar(MainTab.ACCOUNT, onTab) }, containerColor = White) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 80.dp)
+        ) {
+            PageTitle("Mi cuenta")
+            when (val state = profile) {
+                is UiState.Error -> ErrorState(viewModel::load)
+                is UiState.Success -> {
+                    val user = state.data
+                    // Datos personales
+                    SectionTitle("Datos personales", Modifier.padding(top = 32.dp, bottom = 16.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Field("Nombre completo", error = profileForm.fields["name"]) { isError ->
+                            CletaInput(name, viewModel::setName, isError = isError, capitalization = KeyboardCapitalization.Words)
+                        }
+                        Field("Teléfono", error = profileForm.fields["phone"]) { isError ->
+                            PhoneInput(phone, viewModel::setPhone, isError = isError)
+                        }
+                        Field("Correo", hint = "Para cambiar el correo escribinos a soporte.") {
+                            CletaInput(user.email, {}, enabled = false)
+                        }
+                        if (profileForm.fields.isEmpty()) profileForm.error?.let { ErrorText(it) }
+                        CletaButton("Guardar cambios", viewModel::saveProfile, loading = profileForm.saving)
+                    }
 
-    LaunchedEffect(updateState) {
-        when (val s = updateState) {
-            is UiState.Success -> {
-                snackbarHostState.showSnackbar(s.data)
-                editMode = false
-                viewModel.resetUpdateState()
+                    // Direcciones
+                    Divider()
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle("Direcciones", Modifier.weight(1f))
+                        CletaButton("Agregar", onAddAddress, variant = ButtonVariant.Outline, size = ButtonSize.Sm, icon = Lucide.Plus)
+                    }
+                    AddressList(addresses, deleting, onEditAddress, viewModel::deleteAddress)
+
+                    // Contraseña
+                    Divider()
+                    SectionTitle("Contraseña", Modifier.padding(bottom = 16.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Field("Contraseña actual", error = passwordForm.fields["current_password"]) { isError ->
+                            PasswordInput(currentPassword, viewModel::setCurrentPassword, isError = isError)
+                        }
+                        Field("Contraseña nueva", hint = "Al menos 8 caracteres.", error = passwordForm.fields["new_password"]) { isError ->
+                            PasswordInput(newPassword, viewModel::setNewPassword, isError = isError)
+                        }
+                        if (passwordForm.fields.isEmpty()) passwordForm.error?.let { ErrorText(it) }
+                        CletaButton(
+                            "Cambiar contraseña",
+                            viewModel::changePassword,
+                            variant = ButtonVariant.Outline,
+                            enabled = currentPassword.isNotEmpty() && newPassword.isNotEmpty(),
+                            loading = passwordForm.saving
+                        )
+                    }
+
+                    // Repartir: en la web está en el menú de la cuenta
+                    Divider()
+                    CourierSection(user.courier)
+                }
+                else -> PageSpinner()
             }
-            is UiState.Error -> {
-                snackbarHostState.showSnackbar(s.message)
-                viewModel.resetUpdateState()
-            }
-            else -> {}
+
+            Divider()
+            CletaButton("Cerrar sesión", onLogout, variant = ButtonVariant.Ghost, contentColor = Danger600)
         }
     }
+}
 
-    Scaffold(
-        topBar = { CletaEatsTopBar(title = "Mi Perfil", onMenuClick = onOpenDrawer) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Background
-    ) { padding ->
-        when (val state = profileState) {
-            is UiState.Loading -> LoadingView(Modifier.padding(padding))
-            is UiState.Error   -> ErrorProfile(state.message, Modifier.padding(padding)) { viewModel.loadProfile() }
-            is UiState.Success -> {
-                if (editMode) {
-                    EditProfileContent(
-                        profile = state.data,
-                        isLoading = updateState is UiState.Loading,
-                        modifier = Modifier.padding(padding),
-                        onSave = { name, phone -> viewModel.updateProfile(name, phone) },
-                        onCancel = { editMode = false }
-                    )
-                } else {
-                    ViewProfileContent(
-                        profile = state.data,
-                        role = userRole ?: "cliente",
-                        modifier = Modifier.padding(padding),
-                        onEdit = { editMode = true }
+@Composable
+private fun Divider() {
+    Spacer(Modifier.height(40.dp))
+    HorizontalDivider(color = Line)
+    Spacer(Modifier.height(32.dp))
+}
+
+@Composable
+private fun ErrorText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = Danger600)
+}
+
+@Composable
+private fun AddressList(addresses: List<AddressDto>?, deleting: Boolean, onEdit: (Int) -> Unit, onDelete: (AddressDto) -> Unit) {
+    if (addresses.isNullOrEmpty()) {
+        if (addresses != null) Text("No tenés direcciones guardadas.", style = MaterialTheme.typography.bodyLarge, color = Ink2)
+        return
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, Line, shape)) {
+        addresses.forEachIndexed { index, address ->
+            if (index > 0) HorizontalDivider(color = Line)
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Lucide.MapPin, contentDescription = null, tint = Ink3, modifier = Modifier.size(20.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(address.label, style = MaterialTheme.typography.titleSmall, color = Ink)
+                    Text(
+                        address.line + (address.details?.takeIf { it.isNotBlank() }?.let { ". $it" } ?: ""),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-            else -> {}
-        }
-    }
-}
-
-// ── Vista de solo lectura ─────────────────────────────────────────────────────
-
-@Composable
-private fun ViewProfileContent(
-    profile: UserDto,
-    role: String,
-    modifier: Modifier,
-    onEdit: () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(16.dp))
-
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .background(Primary.copy(alpha = 0.15f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.Person, null, tint = Primary, modifier = Modifier.size(56.dp))
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Text(profile.name, style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
-        Text(
-            if (role == "repartidor") "Repartidor" else "Cliente",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Primary
-        )
-
-        Spacer(Modifier.height(28.dp))
-
-        ProfileRow(Icons.Filled.Email,        "Correo",          profile.email)
-        Divider()
-        ProfileRow(Icons.Filled.Phone,        "Teléfono",        profile.phone ?: "—")
-
-        Spacer(Modifier.height(32.dp))
-
-        Button(
-            onClick = onEdit,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Primary)
-        ) {
-            Icon(Icons.Filled.Edit, null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Editar perfil", style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-// ── Formulario de edición ─────────────────────────────────────────────────────
-
-@Composable
-private fun EditProfileContent(
-    profile: UserDto,
-    isLoading: Boolean,
-    modifier: Modifier,
-    onSave: (name: String, phone: String) -> Unit,
-    onCancel: () -> Unit
-) {
-    var name  by remember { mutableStateOf(profile.name) }
-    var phone by remember { mutableStateOf(profile.phone ?: "") }
-
-    var nameError  by remember { mutableStateOf<String?>(null) }
-    var phoneError by remember { mutableStateOf<String?>(null) }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(8.dp))
-
-        Text("Editar perfil", style = MaterialTheme.typography.titleLarge, color = Primary)
-
-        Spacer(Modifier.height(24.dp))
-
-        EditField(
-            label = "Nombre completo",
-            value = name,
-            icon = Icons.Filled.Person,
-            error = nameError,
-            keyboardType = KeyboardType.Text,
-            onValueChange = { name = it; nameError = null }
-        )
-        Spacer(Modifier.height(12.dp))
-        EditField(
-            label = "Teléfono",
-            value = phone,
-            icon = Icons.Filled.Phone,
-            error = phoneError,
-            keyboardType = KeyboardType.Phone,
-            imeAction = ImeAction.Done,
-            onValueChange = { phone = it; phoneError = null }
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Para cambiar el correo (${profile.email}) escribinos a soporte.",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        Button(
-            onClick = {
-                var valid = true
-                if (name.trim().length < 3) { nameError = "Ingresá tu nombre completo"; valid = false }
-                val digits = phone.replace(Regex("[\\s-]"), "").removePrefix("+506")
-                if (!digits.matches(Regex("[245678]\\d{7}"))) { phoneError = "Ingresá un teléfono de 8 dígitos"; valid = false }
-                if (valid) onSave(name.trim(), phone.trim())
-            },
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Primary)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = TextPrimary, strokeWidth = 2.dp)
-            } else {
-                Text("Guardar cambios", style = MaterialTheme.typography.titleMedium)
+                CletaIconButton(Lucide.Pencil, "Editar ${address.label}", { onEdit(address.id) }, iconSize = 16.dp)
+                CletaIconButton(Lucide.Trash2, "Borrar ${address.label}", { onDelete(address) }, enabled = !deleting, iconSize = 16.dp)
             }
         }
-
-        Spacer(Modifier.height(12.dp))
-
-        OutlinedButton(
-            onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary),
-            border = ButtonDefaults.outlinedButtonBorder.copy()
-        ) {
-            Text("Cancelar", style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-// ── Componentes auxiliares ────────────────────────────────────────────────────
-
-@Composable
-private fun ProfileRow(icon: ImageVector, label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, null, tint = Primary, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-            Text(value, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
-        }
     }
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(color = com.cletaeats.app.ui.theme.Divider)
-
-@Composable
-private fun EditField(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    error: String? = null,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    imeAction: ImeAction = ImeAction.Next,
-    onValueChange: (String) -> Unit
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        leadingIcon = { Icon(icon, null) },
-        isError = error != null,
-        supportingText = { error?.let { Text(it, color = Error) } },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-        modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Primary, focusedLabelColor = Primary,
-            cursorColor = Primary, unfocusedBorderColor = com.cletaeats.app.ui.theme.Divider,
-            unfocusedLabelColor = TextSecondary
-        )
+private fun CourierSection(courier: CourierProfileDto?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Lucide.Bike, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp))
+        SectionTitle("Repartí con nosotros", Modifier.weight(1f))
+        when (courier?.status) {
+            "pending" -> Badge("En revisión", tone = Tone.Warning)
+            "active" -> Badge("Activo", tone = Tone.Brand)
+            "suspended" -> Badge("Suspendido", tone = Tone.Danger)
+            "rejected" -> Badge("No aprobada", tone = Tone.Neutral)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(
+        when (courier?.status) {
+            "pending" -> "Soporte está revisando tus datos. Mientras tanto podés seguir pidiendo comida con tu cuenta."
+            "active" -> "Ya podés repartir con esta misma cuenta. Por ahora el modo repartidor se usa desde la web."
+            "suspended" -> "Mientras soporte lo revisa no podés tomar pedidos. Tu cuenta sigue funcionando para pedir comida."
+            "rejected" -> "Tu solicitud no fue aprobada. Si corregiste tus datos, podés enviarla de nuevo desde la web."
+            else -> "Ganás la tarifa de envío completa y el 100 % de las propinas. La solicitud se hace desde la web, con esta misma cuenta."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = Ink2
     )
 }
-
-@Composable
-private fun ErrorProfile(message: String, modifier: Modifier, onRetry: () -> Unit) {
-    Column(
-        modifier = modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(message, color = Error, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = Primary)) {
-            Text("Reintentar")
-        }
-    }
-}
-

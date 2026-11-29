@@ -1,98 +1,81 @@
 package com.cletaeats.app.data.repository
 
-import com.cletaeats.app.core.network.errorMessage
+import com.cletaeats.app.core.network.ApiResult
+import com.cletaeats.app.core.network.apiCall
 import com.cletaeats.app.core.session.SessionManager
-import com.cletaeats.app.core.utils.UiState
 import com.cletaeats.app.data.remote.api.AuthApiService
-import com.cletaeats.app.data.remote.dto.CourierApplicationRequest
+import com.cletaeats.app.data.remote.dto.ChangePasswordRequest
 import com.cletaeats.app.data.remote.dto.LoginRequest
 import com.cletaeats.app.data.remote.dto.RegisterRequest
 import com.cletaeats.app.data.remote.dto.SessionResponse
+import com.cletaeats.app.data.remote.dto.UpdateProfileRequest
+import com.cletaeats.app.data.remote.dto.UserDto
 import com.cletaeats.app.domain.model.User
+import com.cletaeats.app.domain.repository.AuthResult
 import com.cletaeats.app.domain.repository.IAuthRepository
-import retrofit2.Response
 
 /**
- * Patrón Repository: abstrae la fuente de datos de auth.
- * Auth NO tiene caché local (Room): la sesión persiste con SessionManager (DataStore) y el JWT.
+ * Patrón Repository: cuentas y sesión. La sesión persiste con SessionManager (DataStore) y el JWT.
  *
- * Un solo login para todos los roles: el backend responde { token, user } y el rol sale de la cuenta.
+ * Un solo login para todos: el backend responde { token, user } y el rol sale de la cuenta.
  * Una persona es cliente y, si soporte aprobó su solicitud, también repartidora con la misma cuenta.
- * En la app el modo se guarda como "cliente" o "repartidor" (así lo usan la navegación y las pantallas):
- * con el perfil de repartidor aprobado entra como repartidor; si no, como cliente.
  * Las cuentas de restaurante y de soporte trabajan desde la web.
  */
 class AuthRepository(
-    private val apiService: AuthApiService,
+    private val api: AuthApiService,
     private val sessionManager: SessionManager
 ) : IAuthRepository {
 
-    override suspend fun login(email: String, password: String): UiState<User> {
-        // Con la solicitud de repartidor en revisión entra como cliente: la cuenta ya sirve para pedir
-        return startSession { apiService.login(LoginRequest(email, password)) }
-    }
+    override suspend fun login(email: String, password: String): AuthResult =
+        startSession(apiCall { api.login(LoginRequest(email.trim(), password)) })
 
-    override suspend fun registerCliente(
-        nombre: String, email: String, telefono: String, password: String
-    ): UiState<User> = startSession {
-        apiService.register(RegisterRequest(name = nombre, email = email, phone = telefono, password = password))
-    }
+    override suspend fun register(name: String, email: String, phone: String, password: String): AuthResult =
+        startSession(apiCall { api.register(RegisterRequest(name.trim(), email.trim(), phone, password)) })
 
-    override suspend fun registerRepartidor(
-        nombre: String, email: String, telefono: String, password: String, cedula: String, vehiculo: String
-    ): UiState<User> = startSession {
-        apiService.registerCourier(
-            CourierApplicationRequest(
-                name = nombre, email = email, phone = telefono, password = password,
-                nationalId = cedula, vehicle = vehiculo
-            )
-        )
-    }
+    suspend fun profile(): ApiResult<UserDto> = apiCall { api.getProfile() }
 
-    // Llama a la API y, si la cuenta está activa, guarda la sesión que devuelve.
-    // User.estado lleva el estado de la solicitud de repartidor si todavía no está aprobada (para avisarlo).
-    private suspend fun startSession(call: suspend () -> Response<SessionResponse>): UiState<User> {
-        return try {
-            val response = call()
-            val body = response.body()
-            if (!response.isSuccessful || body == null) return UiState.Error(response.errorMessage())
+    suspend fun updateProfile(name: String, phone: String): ApiResult<UserDto> =
+        apiCall { api.updateProfile(UpdateProfileRequest(name.trim(), phone)) }
 
-            if (body.user.role != "client") {
-                return UiState.Error("Las cuentas de restaurantes y de soporte se usan desde la web.")
+    /** Cambia la contraseña y guarda la sesión nueva (el servidor cierra las demás). */
+    suspend fun changePassword(current: String, new: String): ApiResult<Unit> =
+        when (val result = apiCall { api.changePassword(ChangePasswordRequest(current, new)) }) {
+            is ApiResult.Ok -> {
+                save(result.data)
+                ApiResult.Ok(Unit)
             }
-            if (body.user.status != "active") return UiState.Error("Tu cuenta está suspendida. Contactá a soporte.")
-            val courierStatus = body.user.courier?.status
-            val role = if (courierStatus == "active") ROLE_REPARTIDOR else ROLE_CLIENTE
-            val user = User(
-                id = body.user.id,
-                nombre = body.user.name,
-                email = body.user.email,
-                role = role,
-                telefono = body.user.phone,
-                estado = if (courierStatus == null || courierStatus == "active") "active" else courierStatus
-            )
-            sessionManager.saveSession(
-                token = body.token,
-                userId = user.id,
-                role = role,
-                name = user.nombre,
-                email = user.email
-            )
-            UiState.Success(user)
-        } catch (e: Exception) {
-            UiState.Error("No hay conexión con el servidor. Revisá tu internet.")
+            is ApiResult.Failure -> result
         }
+
+    private suspend fun startSession(result: ApiResult<SessionResponse>): AuthResult {
+        val session = when (result) {
+            is ApiResult.Ok -> result.data
+            is ApiResult.Failure -> return AuthResult.Failed(result.message, result.fields)
+        }
+        if (session.user.role != "client") {
+            return AuthResult.Failed("Las cuentas de restaurantes y de soporte se usan desde la web.")
+        }
+        if (session.user.status != "active") return AuthResult.Failed("Tu cuenta está suspendida. Contactá a soporte.")
+        return AuthResult.Ok(save(session))
+    }
+
+    private suspend fun save(session: SessionResponse): User {
+        val courierStatus = session.user.courier?.status
+        val role = if (courierStatus == "active") ROLE_REPARTIDOR else ROLE_CLIENTE
+        val user = User(
+            id = session.user.id,
+            nombre = session.user.name,
+            email = session.user.email,
+            role = role,
+            telefono = session.user.phone,
+            estado = if (courierStatus == null || courierStatus == "active") "active" else courierStatus
+        )
+        sessionManager.saveSession(token = session.token, userId = user.id, role = role, name = user.nombre, email = user.email)
+        return user
     }
 
     companion object {
         const val ROLE_CLIENTE = "cliente"
         const val ROLE_REPARTIDOR = "repartidor"
-
-        fun applicationMessage(estado: String): String = when (estado) {
-            "pending" -> "Recibimos tu solicitud. Mientras soporte la revisa, ya podés pedir comida con tu cuenta."
-            "rejected" -> "Tu solicitud de repartidor no fue aprobada. Escribinos a soporte si tenés dudas."
-            "suspended" -> "Tu perfil de repartidor está suspendido. Podés seguir pidiendo comida."
-            else -> "Tu cuenta no está activa. Contactá a soporte."
-        }
     }
 }

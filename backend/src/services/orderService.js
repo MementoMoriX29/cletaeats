@@ -176,7 +176,8 @@ const resolveDelivery = async (clientId, delivery) => {
 
 const buildQuote = async (clientId, { restaurant_id, items, delivery, tip }) => {
   const found = await restaurantDao.getWithMenu(restaurant_id);
-  if (!found || !found.restaurant.active) throw notFound('Restaurante no encontrado');
+  // Un restaurante en revisión, rechazado o deshabilitado no recibe pedidos
+  if (!found || !found.restaurant.active || found.restaurant.status !== 'approved') throw notFound('Restaurante no encontrado');
   const { restaurant } = found;
 
   // El mismo producto dos veces en el carrito se suma en una sola línea

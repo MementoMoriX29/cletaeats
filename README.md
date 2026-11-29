@@ -99,7 +99,7 @@ El tiempo real funciona como en las apps grandes: el servidor avisa por Socket.I
 | [`backend/`](backend) | Node.js 22, Express 5, Socket.IO, zod, JWT, bcrypt, helmet | API en capas (rutas → servicios → DAO), validación de entrada con zod. [README](backend/README.md) |
 | [`db/`](db) | MySQL 8 | 12 tablas, 2 vistas, 68 procedimientos almacenados con transacciones y datos de demostración |
 | [`web/`](web) | React 19, TypeScript, Vite, Tailwind, TanStack Query, Leaflet, Recharts | Las cuatro secciones; mapas con OpenStreetMap. [README](web/README.md) |
-| [`android/`](android) | Kotlin, Jetpack Compose, Retrofit, Room, WorkManager | Cliente Android; inicio de sesión, registro y perfil ya usan la API nueva ([estado](android/README.md)) |
+| [`android/`](android) | Kotlin, Jetpack Compose, Retrofit, Room, osmdroid | App para pedir, con el mismo diseño que la web (textos, colores, letra Archivo e íconos Lucide): restaurantes, menú con fotos, carrito, pago, dirección en el mapa y seguimiento en vivo. El modo repartidor llega en la próxima versión ([detalle](android/README.md)) |
 
 ## Seguridad
 

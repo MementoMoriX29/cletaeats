@@ -2,23 +2,37 @@ package com.cletaeats.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta oscura estilo Uber/Didi para CletaEats
-val Background = Color(0xFF121212)
-val Surface = Color(0xFF1E1E1E)
-val SurfaceVariant = Color(0xFF2A2A2A)
+// Los mismos colores y nombres que la web (web/tailwind.config.js), para que la app y el sitio
+// sean el mismo producto: "Brand600" aquí es "brand-600" allá.
 
-val Primary = Color(0xFFFF6B00)       // Naranja CletaEats
-val PrimaryVariant = Color(0xFFE55C00)
-val OnPrimary = Color(0xFFFFFFFF)
+// Verde cafetal: marca, acciones principales y estados positivos
+val Brand50 = Color(0xFFEEF8F3)
+val Brand100 = Color(0xFFD9F0E5)
+val Brand200 = Color(0xFFB0DEC8)
+val Brand500 = Color(0xFF12855F)
+val Brand600 = Color(0xFF0E6B4E)
+val Brand700 = Color(0xFF0B5A41)
+val Brand800 = Color(0xFF084431)
 
-val Success = Color(0xFF22C55E)        // Verde — pedido entregado
-val Warning = Color(0xFFEAB308)        // Amarillo — en preparación / sin conexión
-val Error = Color(0xFFEF4444)          // Rojo — error / cancelado
-val Info = Color(0xFF3B82F6)           // Azul — en camino
+// Maracuyá: estrellas y avisos destacados
+val Accent100 = Color(0xFFFFF4CC)
+val Accent400 = Color(0xFFF4B400)
+val Accent700 = Color(0xFF6B4E00)
 
-val TextPrimary = Color(0xFFFFFFFF)
-val TextSecondary = Color(0xFF9CA3AF)
-val TextDisabled = Color(0xFF6B7280)
+// Tinta (textos) y líneas
+val Ink = Color(0xFF17201B)
+val Ink2 = Color(0xFF4A544F)
+val Ink3 = Color(0xFF76807B)
+val Line = Color(0xFFE2E7E4)
+val LineStrong = Color(0xFFCBD3CE)
+val Canvas = Color(0xFFF3F5F4)
+val White = Color(0xFFFFFFFF)
 
-val Divider = Color(0xFF374151)
-val CardBackground = Color(0xFF1E1E1E)
+// Estados
+val Danger50 = Color(0xFFFDEDED)
+val Danger600 = Color(0xFFC42B2B)
+val Danger700 = Color(0xFFA32020)
+val Warning50 = Color(0xFFFFF4E3)
+val Warning600 = Color(0xFFA85A00)
+val Info50 = Color(0xFFEAF1FD)
+val Info600 = Color(0xFF1D5FBF)

@@ -2,10 +2,10 @@ package com.cletaeats.app.core.network
 
 import com.cletaeats.app.BuildConfig
 import com.cletaeats.app.core.session.SessionManager
+import com.cletaeats.app.data.remote.api.AddressApiService
 import com.cletaeats.app.data.remote.api.AuthApiService
-import com.cletaeats.app.data.remote.api.DeliveryApiService
+import com.cletaeats.app.data.remote.api.CatalogApiService
 import com.cletaeats.app.data.remote.api.OrderApiService
-import com.cletaeats.app.data.remote.api.RestaurantApiService
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -42,11 +42,10 @@ class RetrofitClient private constructor(sessionManager: SessionManager) {
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
-    // Servicios creados lazy — solo se instancian cuando se usan por primera vez
     val authApiService: AuthApiService = retrofit.create(AuthApiService::class.java)
-    val restaurantApiService: RestaurantApiService = retrofit.create(RestaurantApiService::class.java)
+    val catalogApiService: CatalogApiService = retrofit.create(CatalogApiService::class.java)
     val orderApiService: OrderApiService = retrofit.create(OrderApiService::class.java)
-    val deliveryApiService: DeliveryApiService = retrofit.create(DeliveryApiService::class.java)
+    val addressApiService: AddressApiService = retrofit.create(AddressApiService::class.java)
 
     companion object {
         @Volatile private var INSTANCE: RetrofitClient? = null
