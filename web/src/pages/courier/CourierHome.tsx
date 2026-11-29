@@ -42,7 +42,7 @@ function ApplicationStatus({ profile }: { profile: CourierProfile }) {
       <h1 className="mt-3 font-wide text-2xl font-extrabold leading-tight">Recibimos tu solicitud, {profile.name.split(' ')[0]}</h1>
       <p className="mt-2 text-ink-2">Soporte está revisando tus datos. Cuando te habilitemos vas a poder conectarte desde esta pantalla. Mientras tanto podés seguir pidiendo comida con tu cuenta.</p>
       <ol className="mt-6 space-y-4">
-        {['Revisamos tus datos y tu cédula', 'Habilitamos tu cuenta', `Te conectás y empezás a repartir en ${profile.vehicle}`].map((step, index) => (
+        {['Revisamos tus datos y tu cédula', 'Te habilitamos para repartir', `Te conectás y empezás a repartir en ${profile.vehicle}`].map((step, index) => (
           <li key={step} className="flex items-center gap-3">
             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${index === 0 ? 'bg-brand-600 text-white' : 'bg-canvas text-ink-3'}`}>{index + 1}</span>
             <span className={index === 0 ? 'font-semibold' : 'text-ink-2'}>{step}</span>

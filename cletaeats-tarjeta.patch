@@ -1,0 +1,62 @@
+diff --git a/web/src/pages/client/Checkout.tsx b/web/src/pages/client/Checkout.tsx
+index d6c2c54..63a234d 100644
+--- a/web/src/pages/client/Checkout.tsx
++++ b/web/src/pages/client/Checkout.tsx
+@@ -168,7 +168,17 @@ export default function Checkout() {
+   const cashOptions = data ? [...new Set([data.total, ...[5000, 10000, 20000].map((step) => Math.ceil(data.total / step) * step)])].slice(0, 4) : [];
+   // El monto elegido deja de valer si el total sube por encima (al agregar propina, por ejemplo)
+   const cashAmount = cashFor !== null && data && cashFor >= data.total ? cashFor : null;
+-  const setCardField = (key: keyof CardInput, value: string) => setCard((current) => ({ ...current, [key]: value }));
++  // Al corregir un campo, su error se quita (si no, el aviso viejo queda aunque el dato ya esté bien)
++  const setCardField = (key: keyof CardInput, value: string) => {
++    setCard((current) => ({ ...current, [key]: value }));
++    setCardErrors((current) => {
++      const next = { ...current };
++      delete next[key];
++      return next;
++    });
++  };
++  // En la demo el navegador no ofrece autocompletar con tarjetas reales guardadas
++  const ccAutoComplete = (field: string) => (DEMO ? 'off' : field);
+ 
+   return (
+     <div className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:pt-10">
+@@ -220,13 +230,16 @@ export default function Checkout() {
+                   {DEMO && (
+                     <p className="rounded-lg bg-accent-100 px-3 py-2 text-sm text-accent-700">
+                       Demo: no se cobra nada. Usá la tarjeta de prueba <button type="button" className="font-semibold underline underline-offset-2"
+-                        onClick={() => setCard({ number: DEMO_CARD, expiry: '12/30', cvc: '123', name: 'Cliente Demo' })}>{DEMO_CARD}</button>.
++                        onClick={() => {
++                          setCard({ number: DEMO_CARD, expiry: '12/30', cvc: '123', name: 'Cliente Demo' });
++                          setCardErrors({});
++                        }}>{DEMO_CARD}</button>.
+                     </p>
+                   )}
+                   <Field label="Número de tarjeta" error={cardErrors.number}>
+                     {(props) => (
+                       <div className="relative">
+-                        <Input {...props} inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000"
++                        <Input {...props} inputMode="numeric" autoComplete={ccAutoComplete('cc-number')} placeholder="0000 0000 0000 0000"
+                           value={card.number} onChange={(e) => setCardField('number', formatCardNumber(e.target.value))} className="pr-36" />
+                         {cardBrand && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-2">{BRAND_LABEL[cardBrand]}</span>}
+                       </div>
+@@ -234,16 +247,16 @@ export default function Checkout() {
+                   </Field>
+                   <div className="grid grid-cols-2 gap-3">
+                     <Field label="Vencimiento" error={cardErrors.expiry}>
+-                      {(props) => <Input {...props} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/AA" value={card.expiry}
++                      {(props) => <Input {...props} inputMode="numeric" autoComplete={ccAutoComplete('cc-exp')} placeholder="MM/AA" value={card.expiry}
+                         onChange={(e) => setCardField('expiry', formatExpiry(e.target.value))} />}
+                     </Field>
+                     <Field label="Código de seguridad" error={cardErrors.cvc}>
+-                      {(props) => <Input {...props} inputMode="numeric" autoComplete="cc-csc" placeholder={cardBrand === 'amex' ? '4 dígitos' : '3 dígitos'}
++                      {(props) => <Input {...props} inputMode="numeric" autoComplete={ccAutoComplete('cc-csc')} placeholder={cardBrand === 'amex' ? '4 dígitos' : '3 dígitos'}
+                         value={card.cvc} onChange={(e) => setCardField('cvc', digitsOnly(e.target.value).slice(0, 4))} />}
+                     </Field>
+                   </div>
+                   <Field label="Nombre en la tarjeta" error={cardErrors.name}>
+-                    {(props) => <Input {...props} autoComplete="cc-name" value={card.name} onChange={(e) => setCardField('name', e.target.value)} />}
++                    {(props) => <Input {...props} autoComplete={ccAutoComplete('cc-name')} value={card.name} onChange={(e) => setCardField('name', e.target.value)} />}
+                   </Field>
+                   <p className="flex items-start gap-2 text-sm text-ink-3">
+                     <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

@@ -16,7 +16,7 @@ export interface RegisterInput {
   password: string;
 }
 
-// Lo que agrega una persona para repartir. Sin cuenta, va junto con los datos de registro.
+// Lo que agrega una persona con cuenta para repartir (los demás datos ya los tiene la cuenta)
 export interface CourierApplication {
   national_id: string;
   vehicle: Vehicle;
@@ -28,7 +28,6 @@ interface AuthValue {
   ready: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
-  registerCourier: (input: RegisterInput & CourierApplication) => Promise<User>;
   applyAsCourier: (input: CourierApplication) => Promise<User>;
   logout: () => void;
   updateUser: (user: User) => void;
@@ -42,6 +41,18 @@ export const homeFor = (user: User) => {
   if (user.role === 'restaurant') return '/negocio';
   if (user.role === 'admin') return '/admin';
   return user.courier && readMode() === 'courier' ? '/repartidor' : '/';
+};
+
+// A dónde puede volver cada cuenta después de ingresar o registrarse (?next=…). Solo rutas propias de su rol;
+// /repartidor también cubre /repartidores (la solicitud para repartir).
+export const allowedNext = (user: User, next: string | null) => {
+  if (!next?.startsWith('/') || next.startsWith('//')) return null;
+  const prefixes: Record<User['role'], string[]> = {
+    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante', '/repartidor'],
+    restaurant: ['/negocio'],
+    admin: ['/admin'],
+  };
+  return prefixes[user.role].some((prefix) => next.startsWith(prefix)) ? next : null;
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -94,11 +105,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async register(input) {
       const next = await post<Session>('/auth/register', input);
-      applySession(next);
-      return next.user;
-    },
-    async registerCourier(input) {
-      const next = await post<Session>('/auth/register-courier', input);
       applySession(next);
       return next.user;
     },

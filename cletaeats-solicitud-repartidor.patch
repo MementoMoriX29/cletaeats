@@ -1,0 +1,330 @@
+diff --git a/web/src/context/AuthContext.tsx b/web/src/context/AuthContext.tsx
+index 172424f..1d4c2b6 100644
+--- a/web/src/context/AuthContext.tsx
++++ b/web/src/context/AuthContext.tsx
+@@ -16,7 +16,7 @@ export interface RegisterInput {
+   password: string;
+ }
+ 
+-// Lo que agrega una persona para repartir. Sin cuenta, va junto con los datos de registro.
++// Lo que agrega una persona con cuenta para repartir (los demás datos ya los tiene la cuenta)
+ export interface CourierApplication {
+   national_id: string;
+   vehicle: Vehicle;
+@@ -28,7 +28,6 @@ interface AuthValue {
+   ready: boolean;
+   login: (email: string, password: string) => Promise<User>;
+   register: (input: RegisterInput) => Promise<User>;
+-  registerCourier: (input: RegisterInput & CourierApplication) => Promise<User>;
+   applyAsCourier: (input: CourierApplication) => Promise<User>;
+   logout: () => void;
+   updateUser: (user: User) => void;
+@@ -44,6 +43,18 @@ export const homeFor = (user: User) => {
+   return user.courier && readMode() === 'courier' ? '/repartidor' : '/';
+ };
+ 
++// A dónde puede volver cada cuenta después de ingresar o registrarse (?next=…). Solo rutas propias de su rol;
++// /repartidor también cubre /repartidores (la solicitud para repartir).
++export const allowedNext = (user: User, next: string | null) => {
++  if (!next?.startsWith('/') || next.startsWith('//')) return null;
++  const prefixes: Record<User['role'], string[]> = {
++    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante', '/repartidor'],
++    restaurant: ['/negocio'],
++    admin: ['/admin'],
++  };
++  return prefixes[user.role].some((prefix) => next.startsWith(prefix)) ? next : null;
++};
++
+ export function AuthProvider({ children }: { children: ReactNode }) {
+   const queryClient = useQueryClient();
+   const [session, setSession] = useState<Session | null>(() => {
+@@ -97,11 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
+       applySession(next);
+       return next.user;
+     },
+-    async registerCourier(input) {
+-      const next = await post<Session>('/auth/register-courier', input);
+-      applySession(next);
+-      return next.user;
+-    },
+     // Con sesión de cliente: la misma cuenta pide repartir
+     async applyAsCourier(input) {
+       const { user } = await post<{ user: User }>('/me/courier-application', input);
+diff --git a/web/src/pages/courier/CourierHome.tsx b/web/src/pages/courier/CourierHome.tsx
+index eb889d0..9dc4333 100644
+--- a/web/src/pages/courier/CourierHome.tsx
++++ b/web/src/pages/courier/CourierHome.tsx
+@@ -42,7 +42,7 @@ function ApplicationStatus({ profile }: { profile: CourierProfile }) {
+       <h1 className="mt-3 font-wide text-2xl font-extrabold leading-tight">Recibimos tu solicitud, {profile.name.split(' ')[0]}</h1>
+       <p className="mt-2 text-ink-2">Soporte está revisando tus datos. Cuando te habilitemos vas a poder conectarte desde esta pantalla. Mientras tanto podés seguir pidiendo comida con tu cuenta.</p>
+       <ol className="mt-6 space-y-4">
+-        {['Revisamos tus datos y tu cédula', 'Habilitamos tu cuenta', `Te conectás y empezás a repartir en ${profile.vehicle}`].map((step, index) => (
++        {['Revisamos tus datos y tu cédula', 'Te habilitamos para repartir', `Te conectás y empezás a repartir en ${profile.vehicle}`].map((step, index) => (
+           <li key={step} className="flex items-center gap-3">
+             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${index === 0 ? 'bg-brand-600 text-white' : 'bg-canvas text-ink-3'}`}>{index + 1}</span>
+             <span className={index === 0 ? 'font-semibold' : 'text-ink-2'}>{step}</span>
+diff --git a/web/src/pages/public/CourierApply.tsx b/web/src/pages/public/CourierApply.tsx
+index 43e6d86..1060ed0 100644
+--- a/web/src/pages/public/CourierApply.tsx
++++ b/web/src/pages/public/CourierApply.tsx
+@@ -1,17 +1,17 @@
+-// Página para repartidores: qué ofrece CletaEats y la solicitud (queda pendiente hasta que soporte la revise).
+-// Con sesión de cliente se usa la misma cuenta y solo se piden cédula y vehículo, como en Uber.
++// Página para repartidores: qué ofrece CletaEats y la solicitud. Como en Uber, se reparte con la misma cuenta
++// con la que se pide comida: primero se ingresa (o se crea la cuenta) y después solo faltan la cédula y el
++// vehículo. Soporte revisa la solicitud antes de habilitarla.
+ import { useState, type FormEvent } from 'react';
+ import { Link, Navigate, useNavigate } from 'react-router-dom';
+-import { Bike, CalendarClock, HandCoins } from 'lucide-react';
++import { Bike, CalendarClock, Check, HandCoins } from 'lucide-react';
+ import { homeFor, useAuth } from '../../context/AuthContext';
++import { errorMessage, fieldErrors } from '../../lib/api';
+ import { saveMode } from '../../lib/mode';
+ import type { Vehicle } from '../../lib/types';
+-import { errorMessage, fieldErrors } from '../../lib/api';
+ import { Field, Input } from '../../components/ui/Field';
+-import { Button } from '../../components/ui/Button';
++import { Button, ButtonLink } from '../../components/ui/Button';
+ import { Segmented } from '../../components/ui/Segmented';
+ import { Logo } from '../../components/brand/Logo';
+-import { PasswordInput } from './PasswordInput';
+ 
+ const BENEFITS = [
+   { Icon: HandCoins, title: 'Ganás por cada entrega', text: 'La tarifa de envío completa y el 100 % de las propinas.' },
+@@ -19,21 +19,21 @@ const BENEFITS = [
+   { Icon: Bike, title: 'En bici, scooter o moto', text: 'Vos elegís qué pedidos tomar según la distancia.' },
+ ];
+ 
++// Después de ingresar o de crear la cuenta, vuelve aquí para terminar la solicitud
++const RETURN_HERE = `?next=${encodeURIComponent('/repartidores')}`;
++
+ export default function CourierApply() {
+-  const { user, registerCourier, applyAsCourier } = useAuth();
++  const { user, applyAsCourier } = useAuth();
+   const navigate = useNavigate();
+-  const [values, setValues] = useState({ name: '', national_id: '', email: '', phone: '', password: '' });
++  const [nationalId, setNationalId] = useState('');
+   const [vehicle, setVehicle] = useState<Vehicle>(user?.courier?.vehicle ?? 'bicicleta');
+   const [errors, setErrors] = useState<Record<string, string>>({});
+   const [error, setError] = useState('');
+   const [loading, setLoading] = useState(false);
+-  const set = (key: keyof typeof values) => (event: { target: { value: string } }) =>
+-    setValues((current) => ({ ...current, [key]: event.target.value }));
+ 
+   if (user && user.role !== 'client') return <Navigate to={homeFor(user)} replace />;
+   // Ya pidió repartir (y no fue rechazado): a su pantalla de repartidor
+   if (user?.courier && user.courier.status !== 'rejected') return <Navigate to="/repartidor" replace />;
+-  const withAccount = Boolean(user);
+ 
+   const submit = async (event: FormEvent) => {
+     event.preventDefault();
+@@ -41,8 +41,7 @@ export default function CourierApply() {
+     setErrors({});
+     setLoading(true);
+     try {
+-      if (withAccount) await applyAsCourier({ national_id: values.national_id, vehicle });
+-      else await registerCourier({ ...values, vehicle });
++      await applyAsCourier({ national_id: nationalId, vehicle });
+       saveMode('courier');
+       navigate('/repartidor', { replace: true });
+     } catch (err) {
+@@ -53,13 +52,21 @@ export default function CourierApply() {
+     }
+   };
+ 
++  // Paso en el que va la persona: sin sesión, la cuenta; con sesión, los datos de repartidor
++  const current = user ? 1 : 0;
++  const steps = [
++    { label: 'Tu cuenta de CletaEats', detail: user?.email },
++    { label: 'Cédula y vehículo' },
++    { label: 'Soporte revisa tu solicitud' },
++  ];
++
+   return (
+     <div className="min-h-dvh bg-white">
+       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+         <Link to="/" aria-label="CletaEats, inicio"><Logo suffix="Repartidores" /></Link>
+-        {withAccount
++        {user
+           ? <Link to="/" className="text-sm font-semibold hover:underline">Volver a pedir</Link>
+-          : <Link to="/ingresar?next=/repartidores" className="text-sm font-semibold hover:underline">Ya tengo cuenta</Link>}
++          : <Link to={`/ingresar${RETURN_HERE}`} className="text-sm font-semibold hover:underline">Ingresar</Link>}
+       </header>
+       <main className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-8 lg:grid-cols-[1fr_420px] lg:pt-16">
+         <section>
+@@ -80,48 +87,52 @@ export default function CourierApply() {
+         </section>
+ 
+         <section className="rounded-2xl p-6 ring-1 ring-line">
+-          <h2 className="text-xl font-bold">Enviá tu solicitud</h2>
+-          {withAccount && user ? (
+-            <p className="mt-1 text-sm text-ink-2">
+-              Vas a repartir con tu cuenta <span className="font-semibold text-ink">{user.email}</span>. Solo nos faltan estos datos.
+-              {user.courier?.status === 'rejected' && ' Tu solicitud anterior no fue aprobada; podés enviarla de nuevo.'}
+-            </p>
+-          ) : (
+-            <p className="mt-1 text-sm text-ink-2">
+-              Soporte la revisa y te habilita. Con la misma cuenta también podés pedir comida.{' '}
+-              <Link to="/ingresar?next=/repartidores" className="font-semibold text-brand-700 underline underline-offset-2">¿Ya tenés cuenta? Ingresá</Link>
+-            </p>
+-          )}
+-          <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
+-            {!withAccount && (
+-              <Field label="Nombre completo" error={errors.name}>
+-                {(props) => <Input {...props} autoComplete="name" value={values.name} onChange={set('name')} />}
++          <h2 className="text-xl font-bold">{user ? 'Enviá tu solicitud' : 'Cómo empezar'}</h2>
++          <p className="mt-1 text-sm text-ink-2">
++            {user
++              ? 'Ya tenés cuenta, así que solo faltan tus datos de repartidor.'
++              : 'Repartís con la misma cuenta con la que pedís comida.'}
++            {user?.courier?.status === 'rejected' && ' Tu solicitud anterior no fue aprobada; podés enviarla de nuevo.'}
++          </p>
++
++          <ol className="mt-5 space-y-3" aria-label="Pasos para repartir">
++            {steps.map((step, index) => {
++              const done = index < current;
++              return (
++                <li key={step.label} className="flex items-start gap-3" aria-current={index === current ? 'step' : undefined}>
++                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
++                    done ? 'bg-brand-600 text-white' : index === current ? 'bg-ink text-white' : 'bg-canvas text-ink-3'}`}>
++                    {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
++                  </span>
++                  <span className="min-w-0 text-sm leading-6">
++                    <span className={index === current ? 'font-semibold' : done ? 'text-ink-2' : 'text-ink-3'}>{step.label}</span>
++                    {done && <span className="sr-only"> (listo)</span>}
++                    {done && step.detail && <span className="block truncate text-ink-3">{step.detail}</span>}
++                  </span>
++                </li>
++              );
++            })}
++          </ol>
++
++          {user ? (
++            <form onSubmit={submit} className="mt-6 space-y-4 border-t border-line pt-6" noValidate>
++              <Field label="Cédula" hint="9 dígitos, o 11–12 si es DIMEX." error={errors.national_id}>
++                {(props) => <Input {...props} inputMode="numeric" placeholder="1-2345-0678" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />}
+               </Field>
+-            )}
+-            <Field label="Cédula" hint="9 dígitos, o 11–12 si es DIMEX." error={errors.national_id}>
+-              {(props) => <Input {...props} inputMode="numeric" placeholder="1-2345-0678" value={values.national_id} onChange={set('national_id')} />}
+-            </Field>
+-            <div>
+-              <p className="mb-1.5 text-sm font-semibold">Vehículo</p>
+-              <Segmented label="Vehículo" value={vehicle} onChange={setVehicle}
+-                options={[{ value: 'bicicleta', label: 'Bicicleta' }, { value: 'scooter', label: 'Scooter' }, { value: 'moto', label: 'Moto' }]} />
++              <div>
++                <p className="mb-1.5 text-sm font-semibold">Vehículo</p>
++                <Segmented label="Vehículo" value={vehicle} onChange={setVehicle}
++                  options={[{ value: 'bicicleta', label: 'Bicicleta' }, { value: 'scooter', label: 'Scooter' }, { value: 'moto', label: 'Moto' }]} />
++              </div>
++              {error && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">{error}</p>}
++              <Button type="submit" block size="lg" loading={loading}>Enviar solicitud</Button>
++            </form>
++          ) : (
++            <div className="mt-6 space-y-3 border-t border-line pt-6">
++              <ButtonLink to={`/ingresar${RETURN_HERE}`} block size="lg">Ingresar con mi cuenta</ButtonLink>
++              <ButtonLink to={`/registro${RETURN_HERE}`} variant="outline" block size="lg">Crear una cuenta</ButtonLink>
+             </div>
+-            {!withAccount && (
+-              <>
+-                <Field label="Correo" error={errors.email}>
+-                  {(props) => <Input {...props} type="email" autoComplete="email" value={values.email} onChange={set('email')} />}
+-                </Field>
+-                <Field label="Teléfono" error={errors.phone}>
+-                  {(props) => <Input {...props} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="8888-8888" value={values.phone} onChange={set('phone')} />}
+-                </Field>
+-                <Field label="Contraseña" hint="Al menos 8 caracteres." error={errors.password}>
+-                  {(props) => <PasswordInput {...props} autoComplete="new-password" value={values.password} onChange={set('password')} />}
+-                </Field>
+-              </>
+-            )}
+-            {error && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">{error}</p>}
+-            <Button type="submit" block size="lg" loading={loading}>Enviar solicitud</Button>
+-          </form>
++          )}
+         </section>
+       </main>
+     </div>
+diff --git a/web/src/pages/public/Login.tsx b/web/src/pages/public/Login.tsx
+index 5ace9e3..f2c753a 100644
+--- a/web/src/pages/public/Login.tsx
++++ b/web/src/pages/public/Login.tsx
+@@ -1,26 +1,14 @@
+ // Un solo login para clientes, restaurantes, repartidores y soporte: el rol sale de la cuenta.
+ import { useState, type FormEvent } from 'react';
+ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+-import { homeFor, useAuth } from '../../context/AuthContext';
++import { allowedNext, homeFor, useAuth } from '../../context/AuthContext';
+ import { errorMessage } from '../../lib/api';
+ import { DEMO } from '../../lib/demo';
+-import type { User } from '../../lib/types';
+ import { Field, Input } from '../../components/ui/Field';
+ import { Button } from '../../components/ui/Button';
+ import { AuthShell } from './AuthShell';
+ import { PasswordInput } from './PasswordInput';
+ 
+-// Rutas a las que puede volver cada cuenta después de ingresar (/repartidores también sirve a /repartidor)
+-const allowedNext = (user: User, next: string | null) => {
+-  if (!next?.startsWith('/') || next.startsWith('//')) return null;
+-  const prefixes: Record<User['role'], string[]> = {
+-    client: ['/checkout', '/pedidos', '/cuenta', '/restaurante', '/repartidor'],
+-    restaurant: ['/negocio'],
+-    admin: ['/admin'],
+-  };
+-  return prefixes[user.role].some((prefix) => next.startsWith(prefix)) ? next : null;
+-};
+-
+ const DEMO_ACCOUNTS = [
+   { label: 'Cliente', email: 'maria.garcia@example.com' },
+   { label: 'Restaurante', email: 'lacasona@example.com' },
+@@ -55,6 +43,7 @@ export default function Login() {
+   return (
+     <AuthShell
+       title="Ingresá a tu cuenta"
++      subtitle={next?.startsWith('/repartidor') ? 'Usá la misma cuenta con la que pedís comida. Después completás tu solicitud para repartir.' : undefined}
+       footer={(
+         <>
+           <p>¿No tenés cuenta? <Link to={`/registro${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-700 underline underline-offset-2">Creá una</Link></p>
+diff --git a/web/src/pages/public/Register.tsx b/web/src/pages/public/Register.tsx
+index d39b21d..ecf06ae 100644
+--- a/web/src/pages/public/Register.tsx
++++ b/web/src/pages/public/Register.tsx
+@@ -1,6 +1,6 @@
+ import { useState, type FormEvent } from 'react';
+ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+-import { homeFor, useAuth } from '../../context/AuthContext';
++import { allowedNext, homeFor, useAuth } from '../../context/AuthContext';
+ import { errorMessage, fieldErrors } from '../../lib/api';
+ import { Field, Input } from '../../components/ui/Field';
+ import { Button } from '../../components/ui/Button';
+@@ -19,7 +19,7 @@ export default function Register() {
+   const set = (key: keyof typeof values) => (event: { target: { value: string } }) =>
+     setValues((current) => ({ ...current, [key]: event.target.value }));
+ 
+-  if (user) return <Navigate to={homeFor(user)} replace />;
++  if (user) return <Navigate to={allowedNext(user, next) ?? homeFor(user)} replace />;
+ 
+   const submit = async (event: FormEvent) => {
+     event.preventDefault();
+@@ -27,8 +27,8 @@ export default function Register() {
+     setErrors({});
+     setLoading(true);
+     try {
+-      await register(values);
+-      navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
++      const account = await register(values);
++      navigate(allowedNext(account, next) ?? homeFor(account), { replace: true });
+     } catch (err) {
+       const fields = fieldErrors(err);
+       setErrors(fields);
+@@ -40,7 +40,9 @@ export default function Register() {
+   return (
+     <AuthShell
+       title="Creá tu cuenta"
+-      subtitle="Para pedir y seguir tus pedidos en tiempo real."
++      subtitle={next?.startsWith('/repartidor')
++        ? 'Con esta cuenta pedís comida y, cuando soporte apruebe tu solicitud, también repartís.'
++        : 'Para pedir y seguir tus pedidos en tiempo real.'}
+       footer={<p>¿Ya tenés cuenta? <Link to={`/ingresar${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-700 underline underline-offset-2">Ingresá</Link></p>}
+     >
+       <form onSubmit={submit} className="space-y-4" noValidate>

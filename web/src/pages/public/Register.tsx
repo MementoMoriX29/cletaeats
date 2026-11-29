@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { homeFor, useAuth } from '../../context/AuthContext';
+import { allowedNext, homeFor, useAuth } from '../../context/AuthContext';
 import { errorMessage, fieldErrors } from '../../lib/api';
 import { Field, Input } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
@@ -19,7 +19,7 @@ export default function Register() {
   const set = (key: keyof typeof values) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [key]: event.target.value }));
 
-  if (user) return <Navigate to={homeFor(user)} replace />;
+  if (user) return <Navigate to={allowedNext(user, next) ?? homeFor(user)} replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -27,8 +27,8 @@ export default function Register() {
     setErrors({});
     setLoading(true);
     try {
-      await register(values);
-      navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
+      const account = await register(values);
+      navigate(allowedNext(account, next) ?? homeFor(account), { replace: true });
     } catch (err) {
       const fields = fieldErrors(err);
       setErrors(fields);
@@ -40,7 +40,9 @@ export default function Register() {
   return (
     <AuthShell
       title="Creá tu cuenta"
-      subtitle="Para pedir y seguir tus pedidos en tiempo real."
+      subtitle={next?.startsWith('/repartidor')
+        ? 'Con esta cuenta pedís comida y, cuando soporte apruebe tu solicitud, también repartís.'
+        : 'Para pedir y seguir tus pedidos en tiempo real.'}
       footer={<p>¿Ya tenés cuenta? <Link to={`/ingresar${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-700 underline underline-offset-2">Ingresá</Link></p>}
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
