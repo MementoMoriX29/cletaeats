@@ -17,6 +17,11 @@ import com.cletaeats.app.presentation.auth.LoginScreen
 import com.cletaeats.app.presentation.auth.RegisterScreen
 import com.cletaeats.app.presentation.checkout.CheckoutScreen
 import com.cletaeats.app.presentation.components.MainTab
+import com.cletaeats.app.presentation.courier.CourierAccountScreen
+import com.cletaeats.app.presentation.courier.CourierApplyScreen
+import com.cletaeats.app.presentation.courier.CourierEarningsScreen
+import com.cletaeats.app.presentation.courier.CourierHomeScreen
+import com.cletaeats.app.presentation.courier.CourierTab
 import com.cletaeats.app.presentation.home.HomeScreen
 import com.cletaeats.app.presentation.orders.OrderDetailScreen
 import com.cletaeats.app.presentation.orders.OrdersScreen
@@ -56,12 +61,27 @@ fun CletaEatsNavGraph() {
         }
     }
     val goTab: (MainTab) -> Unit = { tab -> navController.goToTab(tab) }
+    val goCourierTab: (CourierTab) -> Unit = { tab -> navController.goToCourierTab(tab) }
+    val logout: () -> Unit = {
+        scope.launch {
+            app.clearAccountData()
+            app.sessionManager.clearSession()
+            toLogin()
+        }
+    }
+    // Cambiar de modo deja una sola pila: Inicio del cliente o Inicio del repartidor
+    val toCourierMode: () -> Unit = { navController.navigate(Screen.CourierHome.route) { popUpTo(0) { inclusive = true } } }
+    val toClientMode: () -> Unit = { navController.navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } } }
     val openRestaurant: (Int) -> Unit = { id -> navController.navigate(Screen.Restaurant.createRoute(id)) }
 
     NavHost(navController = navController, startDestination = Screen.Splash.route) {
         composable(Screen.Splash.route) {
             SplashScreen(
-                onLoggedIn = { navController.navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } } },
+                // Vuelve al modo en que se quedó la app: pedir comida o repartir
+                onLoggedIn = { courier ->
+                    val start = if (courier) Screen.CourierHome.route else Screen.Home.route
+                    navController.navigate(start) { popUpTo(0) { inclusive = true } }
+                },
                 onLoggedOut = toLogin
             )
         }
@@ -94,13 +114,9 @@ fun CletaEatsNavGraph() {
                 onTab = goTab,
                 onAddAddress = { navController.navigate(Screen.AddressForm.create(select = false)) },
                 onEditAddress = { id -> navController.navigate(Screen.AddressForm.edit(id)) },
-                onLogout = {
-                    scope.launch {
-                        app.clearAccountData()
-                        app.sessionManager.clearSession()
-                        toLogin()
-                    }
-                }
+                onLogout = logout,
+                onCourierApply = { navController.navigate(Screen.CourierApply.route) },
+                onCourierMode = toCourierMode
             )
         }
 
@@ -134,6 +150,25 @@ fun CletaEatsNavGraph() {
         ) {
             AddressEditorScreen(onBack = { navController.popBackStack() }, onSaved = { navController.popBackStack() })
         }
+        // ── Repartir ──────────────────────────────────────────────────────────
+        composable(Screen.CourierHome.route) {
+            CourierHomeScreen(
+                onTab = goCourierTab,
+                onOrderFood = toClientMode,
+                onLogout = logout,
+                onApply = { navController.navigate(Screen.CourierApply.route) }
+            )
+        }
+        composable(Screen.CourierEarnings.route) {
+            CourierEarningsScreen(onTab = goCourierTab, onOrderFood = toClientMode, onLogout = logout)
+        }
+        composable(Screen.CourierAccount.route) {
+            CourierAccountScreen(onTab = goCourierTab, onOrderFood = toClientMode, onLogout = logout)
+        }
+        composable(Screen.CourierApply.route) {
+            CourierApplyScreen(onBack = { navController.popBackStack() }, onSent = toCourierMode)
+        }
+
         composable(Screen.OrderDetail.route, arguments = listOf(navArgument("orderId") { type = NavType.IntType })) {
             OrderDetailScreen(
                 onBack = { if (!navController.popBackStack()) goTab(MainTab.HOME) },
@@ -153,6 +188,20 @@ private fun NavHostController.goToTab(tab: MainTab) {
     }
     navigate(route) {
         popUpTo(Screen.Home.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+// Pestañas del repartidor: siempre queda su Inicio como base
+private fun NavHostController.goToCourierTab(tab: CourierTab) {
+    val route = when (tab) {
+        CourierTab.HOME -> Screen.CourierHome.route
+        CourierTab.EARNINGS -> Screen.CourierEarnings.route
+        CourierTab.ACCOUNT -> Screen.CourierAccount.route
+    }
+    navigate(route) {
+        popUpTo(Screen.CourierHome.route) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }

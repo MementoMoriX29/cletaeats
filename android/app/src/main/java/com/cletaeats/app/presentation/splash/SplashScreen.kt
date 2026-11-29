@@ -13,20 +13,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cletaeats.app.CletaEatsApp
+import com.cletaeats.app.core.session.SessionManager
 import com.cletaeats.app.presentation.components.Logo
 import com.cletaeats.app.ui.theme.White
 import kotlinx.coroutines.delay
 
-/** Revisa si hay sesión guardada: con sesión va al inicio; sin sesión, a ingresar. */
+/**
+ * Revisa si hay sesión guardada: sin sesión va a ingresar; con sesión, al modo en que se quedó la app
+ * (onLoggedIn recibe true si estaba repartiendo).
+ */
 @Composable
-fun SplashScreen(onLoggedIn: () -> Unit, onLoggedOut: () -> Unit) {
+fun SplashScreen(onLoggedIn: (courier: Boolean) -> Unit, onLoggedOut: () -> Unit) {
     val app = LocalContext.current.applicationContext as CletaEatsApp
     val token by app.sessionManager.tokenFlow.collectAsStateWithLifecycle(initialValue = CHECKING)
 
     LaunchedEffect(token) {
         if (token == CHECKING) return@LaunchedEffect
         delay(400)
-        if (token.isNullOrEmpty()) onLoggedOut() else onLoggedIn()
+        if (token.isNullOrEmpty()) onLoggedOut()
+        else onLoggedIn(app.sessionManager.getMode() == SessionManager.MODE_COURIER)
     }
 
     Box(Modifier.fillMaxSize().background(White), contentAlignment = Alignment.Center) {

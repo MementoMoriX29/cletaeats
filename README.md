@@ -155,7 +155,7 @@ Cubren el pedido completo de punta a punta, dos repartidores aceptando el mismo 
 ├── backend/          API REST + Socket.IO, scripts de base de datos, tests y Dockerfile
 ├── db/               01_schema.sql · 02_routines.sql · 03_seed.sql
 ├── web/              app web (React + Vite): clientes, restaurantes, repartidores y soporte
-├── android/          cliente Android (Kotlin + Compose)
+├── android/          app Android para clientes y repartidores (Kotlin + Compose)
 ├── docs/
 │   ├── paper/        métricas y resumen técnico de la primera versión (paper del curso)
 │   ├── conflictos/   problemas encontrados en la primera versión y cómo se resolvieron

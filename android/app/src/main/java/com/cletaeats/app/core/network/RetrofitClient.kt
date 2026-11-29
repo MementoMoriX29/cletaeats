@@ -3,6 +3,7 @@ package com.cletaeats.app.core.network
 import com.cletaeats.app.BuildConfig
 import com.cletaeats.app.core.session.SessionManager
 import com.cletaeats.app.data.remote.api.AddressApiService
+import com.cletaeats.app.data.remote.api.CourierApiService
 import com.cletaeats.app.data.remote.api.AuthApiService
 import com.cletaeats.app.data.remote.api.CatalogApiService
 import com.cletaeats.app.data.remote.api.OrderApiService
@@ -47,6 +48,7 @@ class RetrofitClient private constructor(sessionManager: SessionManager) {
     val catalogApiService: CatalogApiService = retrofit.create(CatalogApiService::class.java)
     val orderApiService: OrderApiService = retrofit.create(OrderApiService::class.java)
     val addressApiService: AddressApiService = retrofit.create(AddressApiService::class.java)
+    val courierApiService: CourierApiService = retrofit.create(CourierApiService::class.java)
 
     companion object {
         @Volatile private var INSTANCE: RetrofitClient? = null

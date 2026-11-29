@@ -39,6 +39,7 @@ class SessionManager private constructor(private val context: Context) {
         val USER_ROLE = stringPreferencesKey("user_role")   // "cliente" | "repartidor"
         val USER_NAME = stringPreferencesKey("user_name")
         val USER_EMAIL = stringPreferencesKey("user_email")
+        val MODE = stringPreferencesKey("app_mode")          // "client" | "courier"
     }
 
     // Flows reactivos — los Composables los observan directamente
@@ -59,6 +60,13 @@ class SessionManager private constructor(private val context: Context) {
         }
     }
 
+    /** Modo en que se quedó la app (pedir comida o repartir): al abrirla de nuevo, vuelve ahí. */
+    suspend fun setMode(mode: String) {
+        context.dataStore.edit { it[Keys.MODE] = mode }
+    }
+
+    suspend fun getMode(): String = context.dataStore.data.map { it[Keys.MODE] }.first() ?: MODE_CLIENT
+
     // Elimina todos los datos de sesión — llamado en logout o cuando el JWT expira
     suspend fun clearSession() {
         context.dataStore.edit { it.clear() }
@@ -72,6 +80,9 @@ class SessionManager private constructor(private val context: Context) {
     suspend fun isLoggedIn(): Boolean = !getToken().isNullOrEmpty()
 
     companion object {
+        const val MODE_CLIENT = "client"
+        const val MODE_COURIER = "courier"
+
         @Volatile private var INSTANCE: SessionManager? = null
 
         fun getInstance(context: Context): SessionManager =

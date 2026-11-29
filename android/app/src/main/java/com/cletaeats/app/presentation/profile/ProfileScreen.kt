@@ -65,19 +65,13 @@ fun ProfileScreen(
     onAddAddress: () -> Unit,
     onEditAddress: (Int) -> Unit,
     onLogout: () -> Unit,
+    onCourierApply: () -> Unit,
+    onCourierMode: () -> Unit,
     viewModel: ProfileViewModel = viewModel()
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val addresses by viewModel.addresses.collectAsStateWithLifecycle()
-    val name by viewModel.name.collectAsStateWithLifecycle()
-    val phone by viewModel.phone.collectAsStateWithLifecycle()
-    val profileForm by viewModel.profileForm.collectAsStateWithLifecycle()
-    val currentPassword by viewModel.currentPassword.collectAsStateWithLifecycle()
-    val newPassword by viewModel.newPassword.collectAsStateWithLifecycle()
-    val passwordForm by viewModel.passwordForm.collectAsStateWithLifecycle()
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
-    // Al guardar se baja el teclado, para que se vea el aviso y el resto de la pantalla
-    val focusManager = LocalFocusManager.current
 
     Scaffold(bottomBar = { MainBottomBar(MainTab.ACCOUNT, onTab) }, containerColor = White) { padding ->
         Column(
@@ -93,21 +87,8 @@ fun ProfileScreen(
                 is UiState.Error -> ErrorState(viewModel::load, message = state.message)
                 is UiState.Success -> {
                     val user = state.data
-                    // Datos personales
                     SectionTitle("Datos personales", Modifier.padding(top = 32.dp, bottom = 16.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Field("Nombre completo", error = profileForm.fields["name"]) { isError ->
-                            CletaInput(name, viewModel::setName, isError = isError, capitalization = KeyboardCapitalization.Words)
-                        }
-                        Field("Teléfono", error = profileForm.fields["phone"]) { isError ->
-                            PhoneInput(phone, viewModel::setPhone, isError = isError)
-                        }
-                        Field("Correo", hint = "Para cambiar el correo escribinos a soporte.") {
-                            CletaInput(user.email, {}, enabled = false)
-                        }
-                        if (profileForm.fields.isEmpty()) profileForm.error?.let { ErrorText(it) }
-                        CletaButton("Guardar cambios", { focusManager.clearFocus(); viewModel.saveProfile() }, loading = profileForm.saving)
-                    }
+                    PersonalDataForm(viewModel, user.email)
 
                     // Direcciones
                     Divider()
@@ -120,26 +101,11 @@ fun ProfileScreen(
                     // Contraseña
                     Divider()
                     SectionTitle("Contraseña", Modifier.padding(bottom = 16.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Field("Contraseña actual", error = passwordForm.fields["current_password"]) { isError ->
-                            PasswordInput(currentPassword, viewModel::setCurrentPassword, isError = isError)
-                        }
-                        Field("Contraseña nueva", hint = "Al menos 8 caracteres.", error = passwordForm.fields["new_password"]) { isError ->
-                            PasswordInput(newPassword, viewModel::setNewPassword, isError = isError)
-                        }
-                        if (passwordForm.fields.isEmpty()) passwordForm.error?.let { ErrorText(it) }
-                        CletaButton(
-                            "Cambiar contraseña",
-                            { focusManager.clearFocus(); viewModel.changePassword() },
-                            variant = ButtonVariant.Outline,
-                            enabled = currentPassword.isNotEmpty() && newPassword.isNotEmpty(),
-                            loading = passwordForm.saving
-                        )
-                    }
+                    PasswordForm(viewModel)
 
                     // Repartir: en la web está en el menú de la cuenta
                     Divider()
-                    CourierSection(user.courier)
+                    CourierSection(user.courier, onApply = onCourierApply, onCourierMode = onCourierMode)
                 }
                 else -> PageSpinner()
             }
@@ -195,8 +161,57 @@ private fun AddressList(addresses: List<AddressDto>?, deleting: Boolean, onEdit:
     }
 }
 
+/** Nombre, teléfono y correo (el correo solo lo cambia soporte). También lo usa la cuenta del repartidor. */
 @Composable
-private fun CourierSection(courier: CourierProfileDto?) {
+fun PersonalDataForm(viewModel: ProfileViewModel, email: String) {
+    val name by viewModel.name.collectAsStateWithLifecycle()
+    val phone by viewModel.phone.collectAsStateWithLifecycle()
+    val form by viewModel.profileForm.collectAsStateWithLifecycle()
+    // Al guardar se baja el teclado, para que se vea el aviso y el resto de la pantalla
+    val focusManager = LocalFocusManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Field("Nombre completo", error = form.fields["name"]) { isError ->
+            CletaInput(name, viewModel::setName, isError = isError, capitalization = KeyboardCapitalization.Words)
+        }
+        Field("Teléfono", error = form.fields["phone"]) { isError ->
+            PhoneInput(phone, viewModel::setPhone, isError = isError)
+        }
+        Field("Correo", hint = "Para cambiar el correo escribinos a soporte.") {
+            CletaInput(email, {}, enabled = false)
+        }
+        if (form.fields.isEmpty()) form.error?.let { ErrorText(it) }
+        CletaButton("Guardar cambios", { focusManager.clearFocus(); viewModel.saveProfile() }, loading = form.saving)
+    }
+}
+
+/** Cambiar la contraseña. También lo usa la cuenta del repartidor. */
+@Composable
+fun PasswordForm(viewModel: ProfileViewModel) {
+    val currentPassword by viewModel.currentPassword.collectAsStateWithLifecycle()
+    val newPassword by viewModel.newPassword.collectAsStateWithLifecycle()
+    val form by viewModel.passwordForm.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Field("Contraseña actual", error = form.fields["current_password"]) { isError ->
+            PasswordInput(currentPassword, viewModel::setCurrentPassword, isError = isError)
+        }
+        Field("Contraseña nueva", hint = "Al menos 8 caracteres.", error = form.fields["new_password"]) { isError ->
+            PasswordInput(newPassword, viewModel::setNewPassword, isError = isError)
+        }
+        if (form.fields.isEmpty()) form.error?.let { ErrorText(it) }
+        CletaButton(
+            "Cambiar contraseña",
+            { focusManager.clearFocus(); viewModel.changePassword() },
+            variant = ButtonVariant.Outline,
+            enabled = currentPassword.isNotEmpty() && newPassword.isNotEmpty(),
+            loading = form.saving
+        )
+    }
+}
+
+/** "Repartí con nosotros": estado de la solicitud y el paso que sigue (solicitar o cambiar al modo repartidor). */
+@Composable
+private fun CourierSection(courier: CourierProfileDto?, onApply: () -> Unit, onCourierMode: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Lucide.Bike, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp))
         SectionTitle("Repartí con nosotros", Modifier.weight(1f))
@@ -211,12 +226,19 @@ private fun CourierSection(courier: CourierProfileDto?) {
     Text(
         when (courier?.status) {
             "pending" -> "Soporte está revisando tus datos. Mientras tanto podés seguir pidiendo comida con tu cuenta."
-            "active" -> "Ya podés repartir con esta misma cuenta. Por ahora el modo repartidor se usa desde la web."
+            "active" -> "Ya podés repartir con esta misma cuenta."
             "suspended" -> "Mientras soporte lo revisa no podés tomar pedidos. Tu cuenta sigue funcionando para pedir comida."
-            "rejected" -> "Tu solicitud no fue aprobada. Si corregiste tus datos, podés enviarla de nuevo desde la web."
-            else -> "Ganás la tarifa de envío completa y el 100 % de las propinas. La solicitud se hace desde la web, con esta misma cuenta."
+            "rejected" -> "Tu solicitud no fue aprobada. Si corregiste tus datos, podés enviarla de nuevo."
+            else -> "Ganás la tarifa de envío completa y el 100 % de las propinas, con esta misma cuenta."
         },
         style = MaterialTheme.typography.bodyMedium,
         color = Ink2
     )
+    Spacer(Modifier.height(16.dp))
+    when (courier?.status) {
+        "active" -> CletaButton("Cambiar a modo repartidor", onCourierMode, icon = Lucide.Bike)
+        "pending", "suspended" -> CletaButton("Ver mi perfil de repartidor", onCourierMode, variant = ButtonVariant.Outline)
+        "rejected" -> CletaButton("Enviar la solicitud de nuevo", onApply, variant = ButtonVariant.Outline)
+        else -> CletaButton("Quiero repartir", onApply, variant = ButtonVariant.Outline, icon = Lucide.Bike)
+    }
 }

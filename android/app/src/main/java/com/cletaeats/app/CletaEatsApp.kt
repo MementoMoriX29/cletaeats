@@ -11,6 +11,7 @@ import com.cletaeats.app.data.repository.AddressRepository
 import com.cletaeats.app.data.repository.AuthRepository
 import com.cletaeats.app.data.repository.CartRepository
 import com.cletaeats.app.data.repository.CatalogRepository
+import com.cletaeats.app.data.repository.CourierRepository
 import com.cletaeats.app.data.repository.OrderRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,7 @@ class CletaEatsApp : Application() {
     val orderRepository by lazy { OrderRepository(retrofitClient.orderApiService) }
     val addressRepository by lazy { AddressRepository(retrofitClient.addressApiService, deliveryPlaceStore) }
     val cartRepository by lazy { CartRepository(database.cartDao()) }
+    val courierRepository by lazy { CourierRepository(retrofitClient.courierApiService) }
 
     override fun onCreate() {
         super.onCreate()

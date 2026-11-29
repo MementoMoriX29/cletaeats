@@ -59,6 +59,7 @@ import com.cletaeats.app.ui.icons.lucideIcon
 import com.cletaeats.app.ui.theme.ArchivoWide
 import com.cletaeats.app.ui.theme.Brand100
 import com.cletaeats.app.ui.theme.Brand600
+import com.cletaeats.app.ui.theme.Brand700
 import com.cletaeats.app.ui.theme.Brand800
 import com.cletaeats.app.ui.theme.Canvas
 import com.cletaeats.app.ui.theme.Ink
@@ -94,18 +95,28 @@ fun WheelMark(modifier: Modifier = Modifier, size: Dp = 32.dp) {
 
 /** Logo completo: el pin y "CletaEats" en la letra ancha. */
 @Composable
-fun Logo(modifier: Modifier = Modifier, markSize: Dp = 32.dp, fontSize: TextUnit = 19.sp) {
+fun Logo(modifier: Modifier = Modifier, markSize: Dp = 32.dp, fontSize: TextUnit = 19.sp, suffix: String? = null) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         WheelMark(size = markSize)
-        // "Cleta" en tinta y "Eats" en verde, como el logo
-        Text(
-            buildAnnotatedString {
-                append("Cleta")
-                withStyle(SpanStyle(color = Brand600)) { append("Eats") }
-            },
-            style = TextStyle(fontFamily = ArchivoWide, fontWeight = FontWeight.ExtraBold, fontSize = fontSize, letterSpacing = (-0.025).em),
-            color = Ink
-        )
+        Column {
+            // "Cleta" en tinta y "Eats" en verde, como el logo
+            Text(
+                buildAnnotatedString {
+                    append("Cleta")
+                    withStyle(SpanStyle(color = Brand600)) { append("Eats") }
+                },
+                style = TextStyle(fontFamily = ArchivoWide, fontWeight = FontWeight.ExtraBold, fontSize = fontSize, letterSpacing = (-0.025).em),
+                color = Ink
+            )
+            // "REPARTIDORES" debajo, como en la web
+            if (suffix != null) {
+                Text(
+                    suffix.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.08.em),
+                    color = Brand700
+                )
+            }
+        }
     }
 }
 

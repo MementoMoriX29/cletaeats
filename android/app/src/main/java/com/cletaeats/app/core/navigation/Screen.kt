@@ -26,4 +26,10 @@ sealed class Screen(val route: String) {
     object OrderDetail : Screen("order/{orderId}") {
         fun createRoute(orderId: Int) = "order/$orderId"
     }
+
+    // Modo repartidor (la misma cuenta): pestañas Inicio, Ganancias y Cuenta, y la solicitud
+    object CourierHome : Screen("courier")
+    object CourierEarnings : Screen("courier/earnings")
+    object CourierAccount : Screen("courier/account")
+    object CourierApply : Screen("courier/apply")
 }

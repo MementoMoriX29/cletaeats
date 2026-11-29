@@ -15,8 +15,11 @@ App nativa para pedir comida, con la misma cuenta y el mismo diseño que la [web
 | Carrito y pago | Carrito de un solo restaurante (guardado en Room), propina, tarjeta, SINPE Móvil o efectivo. El total lo calcula el servidor. | `POST orders/quote`, `POST orders` |
 | Seguimiento | Estado, hora estimada, mapa con el repartidor en vivo, llamada al repartidor, cancelar, calificar y reportar un problema. | `GET orders/{id}` (cada 5 s mientras está en curso), `POST orders/{id}/cancel · rating · incidents` |
 | Mis pedidos y cuenta | Historial, "Pedir de nuevo", datos de la cuenta, direcciones, contraseña y cerrar sesión. | `GET orders`, `GET/PUT me`, `PUT me/password` |
+| Repartí con nosotros | Solicitud para repartir con la misma cuenta: cédula y vehículo; soporte la revisa. | `POST me/courier-application` |
+| Modo repartidor | Conectarse, pedidos disponibles cerca, aceptar, "Ya lo retiré", cobrar en efectivo y entregar, con "Cómo llegar" en Google Maps. La ubicación (GPS) se envía cada 4 s mientras está conectado; en la demo se puede simular el recorrido. | `GET courier/me`, `PUT courier/availability`, `GET courier/offers`, `POST courier/location`, `POST orders/{id}/claim · pickup · deliver` |
+| Ganancias | Hoy, esta semana y desde que empezó, calificación e historial de entregas. | `GET courier/history` |
 
-**Siguiente versión:** el modo repartidor (conectarse, ofertas, tomar y entregar con GPS). Mientras tanto se usa desde la web con la misma cuenta. Restaurantes y soporte trabajan solo en la web, como en las apps reales (Uber Eats Manager y el panel interno).
+Una sola app con dos modos, como Uber: el cliente pasa al modo repartidor desde Cuenta y vuelve con "Pedir comida"; la app recuerda el modo al abrirse. Restaurantes y soporte trabajan solo en la web, como en las apps reales (Uber Eats Manager y el panel interno).
 
 ## Diseño
 
