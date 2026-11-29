@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/marca/cletaeats-logo.svg" width="260" alt="CletaEats — Saboreá lo que viene">
+
 # CletaEats
 
 **App de delivery de comida para Heredia, Costa Rica: clientes, restaurantes, repartidores (bici, scooter o moto) y soporte, con los pedidos y la ubicación del repartidor en tiempo real.**

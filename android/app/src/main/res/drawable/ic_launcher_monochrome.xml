@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono temático (Android 13+): el sistema lo pinta de un solo color, así que solo va la silueta del pin
+     con el aro de la rueda calado (evenOdd deja el aro hueco). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.2627"
+        android:scaleY="0.2627"
+        android:translateX="31.93"
+        android:translateY="23">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M84,236C58,204 0,150 0,84A84,84 0,1 1,168 84C168,150 110,204 84,236Z M29.25,84a54.75,54.75 0,1 0,109.5 0a54.75,54.75 0,1 0,-109.5 0Z M38.75,84a45.25,45.25 0,1 0,90.5 0a45.25,45.25 0,1 0,-90.5 0Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M70,84a14,14 0,1 0,28 0a14,14 0,1 0,-28 0Z" />
+    </group>
+</vector>

@@ -1,6 +1,11 @@
 package com.cletaeats.app.presentation.components
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,8 +24,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,13 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,7 +56,6 @@ import coil.compose.AsyncImage
 import com.cletaeats.app.core.network.imageUrl
 import com.cletaeats.app.ui.icons.LucidePaths
 import com.cletaeats.app.ui.icons.lucideIcon
-import com.cletaeats.app.ui.theme.Accent400
 import com.cletaeats.app.ui.theme.ArchivoWide
 import com.cletaeats.app.ui.theme.Brand100
 import com.cletaeats.app.ui.theme.Brand600
@@ -68,32 +68,41 @@ import com.cletaeats.app.ui.theme.White
 
 // Marca y portadas, dibujadas igual que en la web (web/src/components/brand).
 
-/** La rueda de bicicleta (la "cleta") con el centro color maracuyá. */
+/**
+ * La marca: un pin de mapa con una rueda de bicicleta (la "cleta") adentro.
+ * Mismo dibujo que la web (web/src/components/brand/Logo.tsx), el ícono de la app y el favicon.
+ */
+private val BrandPin: ImageVector = ImageVector.Builder(
+    name = "CletaEatsPin", defaultWidth = 168.dp, defaultHeight = 236.dp, viewportWidth = 168f, viewportHeight = 236f
+).apply {
+    addPath(addPathNodes("M84 236C58 204 0 150 0 84A84 84 0 1 1 168 84C168 150 110 204 84 236Z"), fill = SolidColor(Brand600))
+    // Aro, cuatro rayos y el buje
+    addPath(addPathNodes("M34 84a50 50 0 1 0 100 0a50 50 0 1 0 -100 0Z"), stroke = SolidColor(White), strokeLineWidth = 9.5f)
+    addPath(
+        addPathNodes("M95.7 95.7L114.2 114.2M72.3 95.7L53.8 114.2M72.3 72.3L53.8 53.8M95.7 72.3L114.2 53.8"),
+        stroke = SolidColor(White), strokeLineWidth = 5.2f
+    )
+    addPath(addPathNodes("M70 84a14 14 0 1 0 28 0a14 14 0 1 0 -28 0Z"), fill = SolidColor(White))
+    addPath(addPathNodes("M78.8 84a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0Z"), fill = SolidColor(Brand600))
+}.build()
+
+/** El pin de la marca; [size] es el alto (el ancho sale de la proporción del pin). */
 @Composable
 fun WheelMark(modifier: Modifier = Modifier, size: Dp = 32.dp) {
-    Canvas(modifier.size(size)) {
-        val s = this.size.width / 32f
-        val center = Offset(16 * s, 16 * s)
-        drawRoundRect(Brand600, cornerRadius = CornerRadius(8 * s))
-        drawCircle(White, radius = 9.5f * s, center = center, style = Stroke(2.6f * s))
-        listOf(
-            Offset(16f, 6.5f) to Offset(16f, 25.5f),
-            Offset(7.8f, 11.25f) to Offset(24.2f, 20.75f),
-            Offset(7.8f, 20.75f) to Offset(24.2f, 11.25f)
-        ).forEach { (start, end) ->
-            drawLine(White, start * s, end * s, strokeWidth = 1.6f * s, cap = StrokeCap.Round)
-        }
-        drawCircle(Accent400, radius = 2.6f * s, center = center)
-    }
+    Image(BrandPin, contentDescription = null, modifier = modifier.size(width = size * (168f / 236f), height = size))
 }
 
-/** Logo completo: la rueda y "CletaEats" en la letra ancha. */
+/** Logo completo: el pin y "CletaEats" en la letra ancha. */
 @Composable
 fun Logo(modifier: Modifier = Modifier, markSize: Dp = 32.dp, fontSize: TextUnit = 19.sp) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         WheelMark(size = markSize)
+        // "Cleta" en tinta y "Eats" en verde, como el logo
         Text(
-            "CletaEats",
+            buildAnnotatedString {
+                append("Cleta")
+                withStyle(SpanStyle(color = Brand600)) { append("Eats") }
+            },
             style = TextStyle(fontFamily = ArchivoWide, fontWeight = FontWeight.ExtraBold, fontSize = fontSize, letterSpacing = (-0.025).em),
             color = Ink
         )
