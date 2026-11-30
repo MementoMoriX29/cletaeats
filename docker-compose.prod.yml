@@ -1,0 +1,70 @@
+# Producción: Caddy (HTTPS + web) → API → MySQL, en un solo servidor.
+# Guía completa en docs/despliegue.md. En resumen, en el servidor:
+#   cp deploy/env.example .env        # y completá los valores
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml exec api npm run db:setup
+#   docker compose -f docker-compose.prod.yml exec api npm run create-admin -- soporte@tu-dominio "Soporte"
+#
+# Solo Caddy publica puertos (80 y 443). La API y MySQL quedan en la red interna de Docker.
+name: cletaeats
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: cletaeats
+      MYSQL_USER: cletaeats
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    command: >-
+      --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=512M
+    volumes: [db-data:/var/lib/mysql]
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1']
+      interval: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_USER: cletaeats
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: cletaeats
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      CORS_ORIGINS: https://${DOMAIN:?Falta DOMAIN en .env}
+    volumes: [uploads:/app/backend/uploads]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: web
+      args:
+        VITE_DEMO: ${DEMO:-true}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Falta ACME_EMAIL en .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'   # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # certificados: si se pierden, Let's Encrypt limita cuántos se pueden volver a pedir
+      - caddy-config:/config
+    depends_on: [api]
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

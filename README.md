@@ -141,10 +141,14 @@ Cuentas de demostración (contraseña `Password123`):
 
 La base de demostración trae 8 restaurantes de Heredia con su menú y los pedidos de los últimos 30 días, para que el panel de soporte tenga datos.
 
+## Desplegarlo
+
+Una sola máquina virtual con Docker Compose: Caddy (HTTPS automático y la web) → API → MySQL, con solo los puertos 80 y 443 abiertos. Paso a paso en Oracle Cloud Always Free, con dominio, respaldos diarios y el APK de Android: [`docs/despliegue.md`](docs/despliegue.md).
+
 ## Tests
 
 ```bash
-cd backend && npm test      # 75 tests de integración (necesita MySQL; usa la base cletaeats_test)
+cd backend && npm test      # 87 tests de integración (necesita MySQL; usa la base cletaeats_test)
 ```
 
 Cubren el pedido completo de punta a punta, dos repartidores aceptando el mismo pedido al mismo tiempo, los tres métodos de pago, cancelaciones, rechazos y reembolsos, qué puede ver y hacer cada rol, la revocación de sesiones, el cálculo de precios y feriados en hora de Costa Rica, y el canal de Socket.IO. En GitHub Actions corren contra un MySQL 8 real en cada push a `main` y en cada pull request, junto con el lint y el build de la web, la compilación de Android y la imagen Docker.
@@ -156,11 +160,14 @@ Cubren el pedido completo de punta a punta, dos repartidores aceptando el mismo 
 ├── db/               01_schema.sql · 02_routines.sql · 03_seed.sql
 ├── web/              app web (React + Vite): clientes, restaurantes, repartidores y soporte
 ├── android/          app Android para clientes y repartidores (Kotlin + Compose)
+├── deploy/           producción: Caddyfile, variables de ejemplo y respaldos
 ├── docs/
+│   ├── despliegue.md guía para publicarlo en Oracle Cloud
 │   ├── paper/        métricas y resumen técnico de la primera versión (paper del curso)
 │   ├── conflictos/   problemas encontrados en la primera versión y cómo se resolvieron
 │   └── img/          capturas
-├── docker-compose.yml
+├── docker-compose.yml       entorno local (MySQL + API)
+├── docker-compose.prod.yml  producción (Caddy + API + MySQL)
 └── SECURITY.md
 ```
 

@@ -1,0 +1,43 @@
+# Caddy saca y renueva solo el certificado HTTPS (Let's Encrypt) para DOMAIN.
+# La web y la API comparten el mismo origen: no hace falta CORS para el navegador.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API, fotos y tiempo real (Socket.IO usa WebSocket; Caddy lo reenvía sin configuración extra)
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle /socket.io/* {
+		reverse_proxy api:3000
+	}
+	handle /health {
+		reverse_proxy api:3000
+	}
+
+	# La web: archivos compilados; cualquier otra ruta es de React Router (index.html).
+	# Los de /assets llevan un hash en el nombre y se guardan un año; el resto se revisa
+	# en cada visita, así una versión nueva se ve de inmediato.
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
