@@ -13,6 +13,8 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 
+**[Probala en línea](https://cletaeats.duckdns.org)** · **[Descargá la app Android](https://github.com/MementoMoriX29/cletaeats/releases/latest)**
+
 </div>
 
 > **EN ·** Food-delivery platform modeled on how apps like Uber Eats work: one login for every role, a public catalog with delivery fee and ETA per address, server-side pricing (road distance, delivery fee, service fee, VAT included, tip), restaurants that accept or reject orders live, couriers who claim nearby orders (first come, first served, enforced with row locks in MySQL), live tracking over authenticated Socket.IO, simulated card / SINPE Móvil / cash payments, ratings, incident reports and a support console. React + TypeScript web app and a Node.js/Express API on MySQL 8 stored procedures, covered by 75 integration tests that run against a real MySQL in CI.
@@ -163,7 +165,7 @@ Cubren el pedido completo de punta a punta, dos repartidores aceptando el mismo 
 ├── deploy/           producción: Caddyfile, variables de ejemplo y respaldos
 ├── docs/
 │   ├── despliegue.md guía para publicarlo en Oracle Cloud
-│   ├── paper/        métricas y resumen técnico de la primera versión (paper del curso)
+│   ├── paper/        paper del curso (LaTeX y PDF), métricas de la primera versión y rendimiento en producción
 │   ├── conflictos/   problemas encontrados en la primera versión y cómo se resolvieron
 │   └── img/          capturas
 ├── docker-compose.yml       entorno local (MySQL + API)

@@ -1,0 +1,328 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Comparative Analysis of Multiplatform Development:\\
+Kotlin/Jetpack Compose vs.\ React/Express in a\\ Delivery Application}
+
+\author{\IEEEauthorblockN{Jónatan Arauz-Jarquín}
+\IEEEauthorblockA{Escuela de Informática, Universidad Nacional de Costa Rica\\
+Email: jonatan.arauz.jarquin@est.una.ac.cr}}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a comparative analysis of the multiplatform development process of CletaEats, a food delivery application built simultaneously with a native Android client (Kotlin 2.2.10/Jetpack Compose), a React web client (TypeScript 5.7/Vite 6), and a shared REST backend (Express.js/MySQL), developed by a student developer at Universidad Nacional de Costa Rica. Four research questions guided the study: implementation complexity differences between both clients, integration challenges arising from a shared backend, design patterns effective for cross-platform consistency, and the performance of the shared backend once deployed to production. Results show that Android UI screens require between 78\% and 165\% more lines of code than equivalent React components, while infrastructure components show near-equal or inverted complexity across platforms. A total of 28 integration conflicts were documented, of which two impacted both clients simultaneously and were only reproducible in the production environment. Three design patterns---Layered Architecture, Singleton, and Interceptor---were present across all three projects and proved most effective for maintaining consistency between clients. Finally, measurements of the deployed system on a free-tier ARM cloud instance show that the server answers data endpoints in under 5~ms at the median, so that more than 97\% of the latency perceived by a client in Costa Rica is network time, and that the backend sustained up to 100 concurrent requests without errors.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Android, Jetpack Compose, React, REST API, multiplatform development, MVVM, offline-first, Firebase Firestore, Socket.io, delivery application, performance evaluation, cloud deployment.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Mobile and web application development has evolved significantly in recent years, generating ongoing debate about which technological approach is most appropriate depending on the project context. Ahmad et al.~\cite{ahmad2018} identified nine critical challenges in native, web, and hybrid mobile application development, including fragmentation, testing, user experience, and compatibility. These challenges persist and are amplified when a developer must simultaneously build a native Android client and a web application sharing the same backend.
+
+Modern technologies such as Kotlin with Jetpack Compose for Android and React with Express.js for the web represent distinct approaches with similar declarative paradigms, but considerably different ecosystems. Motshegwe~\cite{motshegwe2025} notes that while cross-platform frameworks offer advantages in development time, native development with Kotlin ensures better integration with operating system APIs and superior long-term performance. However, the coexistence of both approaches under a shared REST backend introduces additional challenges that are underexplored in the literature.
+
+The central problem lies in the scarcity of empirical studies analyzing the development process of simultaneously building a native Android client (Kotlin/Jetpack Compose) and a web client (React) consuming a shared REST backend (Express.js), particularly from the perspective of students in training, in the context of a delivery application for a Latin American region.
+
+Conforming to the Goal-Question-Metric (GQM) paradigm~\cite{basili1992}, the goal of this research is: \emph{Analyze} the development process and the production deployment of a multiplatform delivery application called CletaEats, \emph{for the purpose of} comparing implementation complexity, identifying integration challenges between both clients, and evaluating the performance of the shared backend, \emph{with respect to} the differences between Kotlin/Jetpack Compose (native Android) and React/Express (web) over a shared REST backend, \emph{from the point of view of} a student in training as a software developer, \emph{in the context of} a delivery application in a Latin American region.
+
+The remainder of this paper is structured as follows. Section~\ref{sec:rq} presents the research questions. Section~\ref{sec:framework} describes the theoretical framework. Section~\ref{sec:related} discusses related work. Section~\ref{sec:method} describes the methodology. Section~\ref{sec:results} presents results and analysis. Section~\ref{sec:conclusions} presents conclusions and future work.
+
+\section{Research Questions}\label{sec:rq}
+This study seeks to answer the following research questions:
+
+\begin{description}
+\item[RQ-1] What differences exist in the implementation complexity of equivalent interfaces between Kotlin/Jetpack Compose (native Android) and React (web) within the CletaEats system?
+\item[RQ-2] What integration challenges arise from using a shared REST backend (Express.js) between the native Android client and the React web client in the context of CletaEats?
+\item[RQ-3] What design patterns proved most effective for maintaining consistency between both clients when consuming the same REST backend?
+\item[RQ-4] What is the performance of the shared REST backend once deployed to production, and how much of the latency perceived by a client is attributable to the network rather than to server-side processing?
+\end{description}
+
+\section{Theoretical Framework}\label{sec:framework}
+
+\subsection{REST Architecture}
+Representational State Transfer (REST) is an architectural style for distributed hypermedia systems introduced by Fielding~\cite{severance2015}. RESTful systems adhere to constraints of which the most relevant are client-server separation, statelessness, and a uniform interface based on standardized URIs and HTTP methods. The CletaEats backend exposes 34 REST endpoints consumed by both clients.
+
+\subsection{Layered Architecture}
+Layered architecture organizes a system into horizontal layers with unidirectional dependencies~\cite{fowler2002}. The CletaEats backend applies five layers: data, data access (DAO), model, business logic (service), and control (routes). The Android client adopts an equivalent separation through data, domain, and presentation packages.
+
+\subsection{Repository Pattern}
+Fowler~\cite{fowler2002} defines the Repository pattern as an intermediary between the domain and data-mapping layers. All three CletaEats projects implement this pattern: the backend uses repository classes between DAOs and services; the Android client uses Repository classes that decide between Room (local), Retrofit (remote), and Firestore (cloud) sources; the web client uses \texttt{src/api/} modules that abstract HTTP calls behind typed functions.
+
+\subsection{Data Access Object (DAO)}
+The DAO pattern abstracts and encapsulates all access to a data source~\cite{fowler2002}. CletaEats backend uses mysql2-based DAOs that invoke stored procedures, and the Android client uses Room DAOs annotated with \texttt{@Dao}, \texttt{@Query}, and \texttt{@Insert}.
+
+\subsection{Singleton Pattern}
+The Singleton pattern~\cite{gamma1994} ensures that a class has only one instance. CletaEats applies this pattern in all three projects: the backend uses a single MySQL connection pool; the Android client uses singleton instances for \texttt{SessionManager}, \texttt{RetrofitClient}, and \texttt{CletaEatsDatabase}; the web client exports a single configured Axios instance.
+
+\subsection{Interceptor Pattern}
+The Interceptor pattern~\cite{schmidt2000} allows cross-cutting behavior to be transparently applied to every request. CletaEats implements this pattern at the same logical position across all three projects: Express middleware validates JWT, an OkHttp \texttt{AuthInterceptor} attaches the Bearer token in Android, and an Axios request interceptor performs the equivalent role in the web client.
+
+\subsection{Observer Pattern and Reactive State Management}
+The Observer pattern~\cite{gamma1994} defines a one-to-many dependency so that when one object changes state, all dependents are notified automatically. In Android, this is implemented through Kotlin Coroutines' \texttt{StateFlow}~\cite{vijaywargi2024}. In React, the equivalent mechanism is the Context API combined with \texttt{useReducer}.
+
+\subsection{MVVM}
+MVVM separates the user interface (View) from the data (Model) through an intermediary (ViewModel). Vijaywargi and Boddapati~\cite{vijaywargi2024} and Ibraimi et al.~\cite{ibraimi2025} identify MVVM as the most widely adopted pattern in modern Android development. The CletaEats Android client implements MVVM through explicit \texttt{*Screen.kt} + \texttt{*ViewModel.kt} pairs.
+
+\subsection{JWT-Based Authentication}
+JSON Web Token (JWT) is an open standard (RFC 7519)~\cite{rfc7519} for securely transmitting claims between parties. CletaEats applies this scheme uniformly: Android persists the JWT in DataStore through \texttt{SessionManager}, and the web client persists it in \texttt{localStorage} through \texttt{AuthContext}.
+
+\subsection{Latency Percentiles and Throughput}
+The performance of an interactive service is better described by latency percentiles than by averages, because the slowest requests determine the experience of a significant fraction of users~\cite{dean2013}. This study reports the median (p50), the 95th, and the 99th percentiles of response time, together with throughput in requests per second. For a remote client, response time also includes network round trips and, on the first request, the TCP and TLS handshakes~\cite{rfc8446}; measuring the same endpoints from inside the server isolates the processing time.
+
+\section{Related Work}\label{sec:related}
+Ahmad et al.~\cite{ahmad2018} identified nine critical challenges in native, web and hybrid mobile application development---including fragmentation, testing, user experience and compatibility---noting that these challenges are amplified when teams must simultaneously maintain clients for multiple platforms.
+
+Motshegwe~\cite{motshegwe2025} compared native development with Kotlin against cross-platform frameworks such as Flutter and React Native, concluding that while cross-platform approaches reduce development time, native Kotlin development offers superior long-term performance and deeper integration with Android OS APIs.
+
+Wahlandt and Brännholm~\cite{wahlandt2024} conducted a comparative benchmark between Jetpack Compose and the traditional XML Views approach. Their results showed that XML Views outperformed Compose in CPU usage and frame timing, while Compose showed advantages in memory consumption.
+
+Oumaziz et al.~\cite{oumaziz2017} performed an empirical study of how 500 popular Android applications consume REST services, finding that developers strongly prefer dedicated typed libraries over raw HTTP clients, supporting the use of Retrofit in CletaEats.
+
+Crha~\cite{crha2021} compared React Native, Flutter, and Progressive Web Applications by building the same application in each technology, finding no clear overall winner but identifying significant differences across platforms depending on the specific metric. Aprilina and Kalifia~\cite{aprilina2025} demonstrated that an integrated web-mobile system sharing a centralized REST API can operate effectively and consistently across platforms.
+
+\section{Methodology}\label{sec:method}
+
+\subsection{Projects Under Study}
+To conduct this study, we used the three repositories of the CletaEats system, developed simultaneously during a single academic semester at Universidad Nacional de Costa Rica. Table~\ref{tab:projects} describes the key characteristics of each project.
+
+\begin{table}[!t]
+\caption{Project Characteristics}\label{tab:projects}
+\centering
+\begin{tabular}{llrr}
+\hline
+\textbf{Project} & \textbf{Language/Stack} & \textbf{Files} & \textbf{LOC}\\
+\hline
+Backend & Node.js + Express 5 + MySQL & 32 .js & 1,037\\
+Android & Kotlin 2.2.10 + Compose & 88 .kt & 11,278\\
+Web & TypeScript 5.7 + React 19 & 48 .ts/.tsx & 5,582\\
+\hline
+\end{tabular}
+\end{table}
+
+The backend exposes 34 REST endpoints consumed by both clients. The Android client consumes 23 endpoints; the web client consumes 40 endpoints (including admin-exclusive reporting endpoints).
+
+RQ-1 to RQ-3 analyze the system as it was built during the semester. RQ-4 analyzes the second version of the system (v2.0.0), a redesign by the same developer that keeps the architecture under study---a native Android client and a React web client consuming a shared Express.js/MySQL REST backend with Socket.IO for real-time updates---and that was deployed to a public cloud after the course.
+
+\subsection{Measurement Instruments}
+The study measures four categories of data, one per research question:
+
+\begin{itemize}
+\item \textbf{Implementation complexity (RQ-1):} Lines of Code (LOC) per functionally equivalent file pair, counted with \texttt{wc -l} on each source file. Equivalent pairs: Login screen, Register screen, Home/restaurant list screen, HTTP interceptor, session manager, and client domain model.
+\item \textbf{Integration challenges (RQ-2):} Structured conflict logs maintained incrementally during development, recording error message, root cause, failed attempts, and applied solution with verified code fragments. Total conflicts cataloged: 11 backend (B-01--B-11), 10 Android (A-01--A-10), 7 web (C-01--C-07).
+\item \textbf{Pattern consistency (RQ-3):} Design pattern identification by direct source code inspection. A pattern was considered present only if a concrete code fragment at a specific file and line number matched the structural definition.
+\item \textbf{Performance (RQ-4):} Response time percentiles (p50, p95, p99) and throughput (requests per second), collected with a dependency-free Node.js script that measures the time to the response headers and to the end of the body of each request.
+\end{itemize}
+
+\subsection{Experimental Design}
+In our experiment, we used $n = 3$ projects. The experimental process had the following characteristics:
+
+\begin{enumerate}
+\renewcommand{\labelenumi}{(\alph{enumi})}
+\item Three repositories were developed in parallel by a single student developer during one academic semester at Universidad Nacional de Costa Rica.
+\item All conflicts encountered during development were documented in structured markdown logs using the schema described in Section~\ref{sec:method}.
+\item LOC and file counts were extracted by executing shell commands (\texttt{find}, \texttt{wc -l}) directly on the source directories.
+\item Functionally equivalent file pairs were identified by matching screens and infrastructure components that implement the same feature across both clients, as shown in Table~\ref{tab:pairs}.
+\item Design patterns were identified per project by inspecting all source files and recording the file name, line number, and code fragment that evidences each pattern.
+\item No statistical tests were applied; the analysis is qualitative-comparative, consistent with case study research methodology~\cite{basili1992}.
+\item For RQ-4, the system was deployed on an Oracle Cloud Always Free virtual machine (VM.Standard.A1.Flex, 2 ARM Ampere OCPUs, 12 GB of RAM, Ubuntu 24.04) in the Mexico Central (Querétaro) region. Docker Compose ran three containers: Caddy as the TLS-terminating reverse proxy that also serves the web client, the API (Node.js 22 and Express 5), and MySQL 8.0 loaded with the demonstration data set (8 restaurants and about 300 orders).
+\item The measurement script was executed twice on November 30, 2026. Run A (client) ran from a computer in Atenas, Alajuela, Costa Rica, over a residential Wi-Fi connection against the public HTTPS domain; it captures the latency a user experiences. Run B (server) ran inside the API container against \texttt{localhost}, without network, TLS, or proxy; it captures processing time only.
+\item In each run, every endpoint received three discarded warm-up requests followed by 40 to 50 sequential samples over a reused connection; the login endpoint received five samples. The load test sent rounds of 10, 25, 50, and 100 simultaneous requests to the restaurant list endpoint. Phases were separated by 61~s so that no request was rejected by the API rate limit of 300 requests per minute per IP address.
+\end{enumerate}
+
+\section{Results and Analysis}\label{sec:results}
+
+\subsection{RQ-1: Implementation Complexity}
+Table~\ref{tab:pairs} shows the LOC comparison for each equivalent file pair. UI screens show a consistent pattern: Android requires between 78\% and 165\% more lines of code than equivalent React components. Table~\ref{tab:metrics} shows project-level complexity metrics.
+
+\begin{table}[!t]
+\caption{Functionally Equivalent File Pairs}\label{tab:pairs}
+\centering
+\begin{tabular}{lrlrr}
+\hline
+\textbf{Feature} & \textbf{Android} & \textbf{Web File} & \textbf{Web} & \textbf{Diff}\\
+ & \textbf{LOC} & & \textbf{LOC} & \\
+\hline
+Login screen & 360 & Login.tsx & 150 & +140\%\\
+Register screen & 370 & Register.tsx & 208 & +78\%\\
+Home screen & 249 & Home.tsx & 94 & +165\%\\
+HTTP interceptor & 46 & axios.ts & 101 & $-54$\%\\
+Session manager & 195 & AuthContext.tsx & 93 & +110\%\\
+Domain model & 107 & types/index.ts & 166 & $-36$\%\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Project-Level Complexity Metrics}\label{tab:metrics}
+\centering
+\begin{tabular}{lrrr}
+\hline
+\textbf{Metric} & \textbf{Backend} & \textbf{Android} & \textbf{Web}\\
+\hline
+Source files & 32 .js & 88 .kt & 48 .ts/.tsx\\
+Total LOC & 1,037 & 11,278 & 5,582\\
+Dependencies & 8 & 32 & 26\\
+Design patterns & 5 & 11 & 7\\
+Endpoints & 34 exposed & 23 consumed & 40 consumed\\
+\hline
+\end{tabular}
+\end{table}
+
+The higher LOC in Android is explained by several factors. First, MVVM requires explicit ViewModel classes with \texttt{StateFlow} declarations and \texttt{UiState} sealed classes for each screen. Second, Jetpack Compose requires explicit layout composables with padding and arrangement parameters. Third, offline-first architecture requires Room entities, DAOs, and three concrete repository implementations per domain (remote, local, cloud). The equivalent React components delegate state to \texttt{useState} hooks and rely on HTML5 native validation attributes, significantly reducing explicit code.
+
+The infrastructure components present a different pattern. The Axios interceptor (101 LOC) exceeds the OkHttp \texttt{AuthInterceptor} (46 LOC) because Axios handles Railway cold-start retry logic (4 retries $\times$ 8 seconds), session expiration detection, and user-facing error toast messages in a single file, while the OkHttp interceptor delegates error handling to the \texttt{AuthEventBus} and \texttt{NavGraph}.
+
+\subsection{RQ-2: Integration Challenges}
+Table~\ref{tab:conflicts} summarizes the 28 documented conflicts distributed across the three projects and classified by root cause category.
+
+\begin{table}[!t]
+\caption{Integration Conflicts by Project and Category}\label{tab:conflicts}
+\centering
+\begin{tabular}{lrrrr}
+\hline
+\textbf{Category} & \textbf{Backend} & \textbf{Android} & \textbf{Web} & \textbf{Total}\\
+\hline
+Build / toolchain & 0 & 5 & 4 & 9\\
+Client-backend contract & 3 & 1 & 4 & 8\\
+Architecture / design & 5 & 2 & 2 & 9\\
+Security / DevOps & 1 & 1 & 1 & 3\\
+Concurrency & 1 & 0 & 0 & 1\\
+\hline
+\textbf{Total} & \textbf{11} & \textbf{10} & \textbf{7} & \textbf{28}\\
+\hline
+\end{tabular}
+\end{table}
+
+Two conflicts had simultaneous impact on both clients. B-01 (rate limiter behind proxy) triggered HTTP 429 errors in every login attempt from both Android and React until \texttt{trust proxy} was configured in Express. B-02 (UTF-8 collation mismatch) returned HTTP 500 on all authentication endpoints for both clients in the Railway production environment. Both conflicts were only reproducible in production, which increased debugging time for both clients simultaneously.
+
+Notable Android-specific conflicts include: A-01 (AGP 9.x incompatibility with KAPT, resolved by migrating to KSP); A-03 (MySQL \texttt{DECIMAL} fields serialized as strings by Express.js, resolved with custom Gson deserializers); A-05 (mode \texttt{LOCAL} requires cached JWT for offline authentication, resolved by persisting credentials in DataStore with SHA-256 hashing); and A-07 (socket coordinates (0.0, 0.0) instead of \texttt{null}, resolved with \texttt{takeIf} filters).
+
+The most structurally significant difference concerns JWT handling (B-10). Android persists the token in DataStore (encrypted storage) via \texttt{SessionManager}, while React stores it in \texttt{localStorage} (plaintext) via \texttt{AuthContext}. On token expiry, Android performs an in-stack navigation redirect via \texttt{AuthEventBus}; React dispatches a \texttt{force-logout} custom DOM event and redirects via \texttt{window.location.href}, destroying all UI state. Both behaviors are triggered by the same backend response (HTTP 401), but produce observably different user experiences.
+
+\subsection{RQ-3: Design Pattern Consistency}
+Table~\ref{tab:patterns} maps the design patterns identified in each project to their canonical definitions.
+
+\begin{table}[!t]
+\caption{Design Patterns by Project}\label{tab:patterns}
+\centering
+\begin{tabular}{lccc}
+\hline
+\textbf{Pattern} & \textbf{Backend} & \textbf{Android} & \textbf{Web}\\
+\hline
+Layered Architecture & Yes & Yes & Yes\\
+Singleton & Yes & Yes & Yes\\
+Interceptor & Yes & Yes & Yes\\
+Observer & No & Yes & Yes\\
+Repository & Yes & Yes & No\\
+DAO & Yes & Yes & No\\
+MVVM & No & Yes & No\\
+Strategy & No & Yes & No\\
+Event Bus & No & Yes & No\\
+Guard / Route Protection & No & Yes & Yes\\
+Component-Based & No & No & Yes\\
+\hline
+\end{tabular}
+\end{table}
+
+Three patterns were present across all three projects: Layered Architecture, Singleton, and Interceptor. These proved most effective for maintaining consistency because they govern the same cross-cutting concern---JWT authentication---at the same architectural position in every project. The Interceptor pattern in particular produced structurally equivalent implementations despite different underlying libraries: Express middleware (\texttt{authMiddleware.js}, 18 LOC), OkHttp \texttt{AuthInterceptor} (46 LOC), and Axios request interceptor (101 LOC, including cold-start retry logic) all intercept every outgoing request, inject the Bearer token, and handle 401 responses.
+
+The Android client presents the largest number of patterns (11 identified) due to its offline-first architecture. The Strategy pattern (\texttt{PersistenceMode} enum + \texttt{DispatchingRepository}) selects at runtime among three repository implementations: \texttt{RestaurantRepository} (REMOTE, Retrofit + Room cache), \texttt{LocalOnlyRestaurantRepository} (LOCAL, Room + DummyData), and \texttt{FirebaseRestaurantRepository} (CLOUD, Firestore). This dispatching mechanism does not exist in the web client, which always consumes Railway directly.
+
+The Observer pattern was absent from the backend (no UI layer) but present in both clients under different paradigms: \texttt{StateFlow} in Kotlin versus Context API with \texttt{useReducer} in React. Both mechanisms notify the UI automatically when authentication state changes, fulfilling the same architectural role. MVVM was formally present only in Android through 11 explicit ViewModel classes; React used \texttt{AuthContext} and \texttt{CartContext} in a functionally equivalent role without the formal ViewModel class structure.
+
+\subsection{RQ-4: Performance in Production}
+Table~\ref{tab:latency} compares the response times of the main endpoints in both runs. The last column is the share of the client median that is not explained by server processing, $1 - p50_B / p50_A$.
+
+\begin{table}[!t]
+\caption{Response Time by Endpoint (ms): Client (A) vs.\ Server (B)}\label{tab:latency}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\hline
+\textbf{Endpoint} & \textbf{A p50} & \textbf{A p95} & \textbf{B p50} & \textbf{B p95} & \textbf{Net.}\\
+\hline
+\texttt{GET /health} & 138.3 & 206.8 & 2.0 & 4.3 & 98.6\%\\
+\texttt{GET /restaurants} & 130.0 & 220.0 & 3.7 & 6.8 & 97.2\%\\
+\texttt{GET /restaurants/1} & 169.8 & 208.6 & 3.5 & 5.8 & 97.9\%\\
+\texttt{POST /orders/quote} & 190.2 & 206.2 & 4.5 & 6.6 & 97.6\%\\
+\texttt{GET /orders} & 175.1 & 206.1 & 4.6 & 9.7 & 97.4\%\\
+\texttt{POST /auth/login}$^{*}$ & 214.2 & 837.8 & 95.7 & -- & 55.3\%\\
+\texttt{GET /} (web HTML) & 190.6 & 224.2 & -- & -- & --\\
+JS bundle (68.5 KB) & 175.2 & 215.1 & -- & -- & --\\
+\hline
+\multicolumn{6}{l}{\footnotesize $^{*}$Five samples; bcrypt with cost factor 12. A p95 is the slowest sample.}\\
+\end{tabular}
+\end{table}
+
+For every data endpoint, the server responded in less than 5~ms at the median and less than 10~ms at the 95th percentile, including the queries to MySQL through stored procedures. From the client, the same endpoints took between 130 and 191~ms. More than 97\% of the perceived median latency is therefore network time: the round trip between Costa Rica and the Querétaro region over residential Wi-Fi, whose lower bound was about 110~ms in the fastest observed requests. The first request of a session took 635~ms because it includes the DNS lookup and the TCP and TLS handshakes~\cite{rfc8446}; subsequent requests reuse the connection.
+
+Login is the exception: bcrypt hashing with a cost factor of 12 takes about 96~ms on the server, a deliberate cost that slows down brute-force attacks~\cite{provos1999}, and accounts for almost half of the 214~ms perceived by the client.
+
+\begin{table}[!t]
+\caption{Concurrent Load on the Restaurant List: Client (A) vs.\ Server (B)}\label{tab:load}
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrrrrr}
+\hline
+\textbf{Conc.} & \textbf{Req.} & \textbf{A p50} & \textbf{A p95} & \textbf{A req/s} & \textbf{B p50} & \textbf{B p95} & \textbf{B req/s}\\
+\hline
+10 & 100 & 172.3 & 479.8 & 47.7 & 19.3 & 31.0 & 348.0\\
+25 & 100 & 158.9 & 397.0 & 101.3 & 43.7 & 72.9 & 358.5\\
+50 & 250 & 202.5 & 825.3 & 135.6 & 75.7 & 123.2 & 426.6\\
+100 & 200 & 329.5 & 1129.6 & 80.0 & 189.5 & 263.6 & 360.0\\
+\hline
+\multicolumn{8}{l}{\footnotesize Times in ms. No request failed in any of the eight load tests.}\\
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:load} shows the load test. No request failed at any concurrency level in either run. Measured in isolation, the server processed between 348 and 427 requests per second on its most frequently used endpoint, with a 95th percentile of 264~ms at 100 simultaneous requests; this is a conservative estimate, because in run B the load generator competed with the API and MySQL for the same two cores. From the client, throughput peaked at 136 requests per second with 50 simultaneous requests and dropped to 80 with 100, while the tail latency exceeded one second. Since the server was not saturated at those levels, the bottleneck in run A was on the client side: every additional simultaneous connection requires its own TLS handshake over the same residential Wi-Fi link.
+
+These results have limitations: they come from a single client location and network, a single day, a demonstration data set, and a load generator with a single IP address, so the rate limit of 300 requests per minute per address restricted the duration of each load phase rather than the total capacity available to many users.
+
+\section{Conclusions and Future Work}\label{sec:conclusions}
+In this study, we analyzed the development process of CletaEats, a multiplatform delivery application built simultaneously with a native Android client (Kotlin/Jetpack Compose), a React web client (TypeScript/Vite), and a shared REST backend (Express.js/MySQL), by a single student developer at Universidad Nacional de Costa Rica.
+
+Regarding RQ-1, results show that UI screen implementation consistently requires between 78\% and 165\% more lines of code in Kotlin/Jetpack Compose than in equivalent React components. The complexity gap is concentrated in the UI and persistence layers: Compose requires explicit ViewModel classes, \texttt{StateFlow} declarations, Room entities and DAOs, and three repository implementations for offline-first support that React delegates to Axios and \texttt{localStorage}. Infrastructure components (HTTP interceptor, session manager) showed near-equal or inverted complexity across both platforms.
+
+Regarding RQ-2, a total of 28 integration conflicts were documented across the three repositories. Two conflicts (B-01, B-02) impacted both clients simultaneously and were only reproducible in the production environment, evidencing that a shared backend amplifies the debugging cost of infrastructure errors. JWT token handling produced the most significant behavioral divergence between clients: the same HTTP 401 response triggers an in-stack navigation redirect in Android (via \texttt{AuthEventBus} and \texttt{LaunchedEffect}) but a full page reload in React, resulting in observably different user experiences from a single backend design decision.
+
+Regarding RQ-3, three patterns---Layered Architecture, Singleton, and Interceptor---were present across all three projects and proved most effective for maintaining cross-platform consistency. Patterns absent from one client (MVVM, Strategy, Event Bus in Android only; Component-Based in React only) reflect platform-specific constraints rather than inconsistent design decisions.
+
+Regarding RQ-4, the shared backend, deployed with Docker on a free-tier ARM instance, answered its data endpoints in under 5~ms at the median and sustained up to 100 simultaneous requests without errors. More than 97\% of the latency perceived by a client in Costa Rica was network time, so further optimization of the server code would have little visible effect; deploying closer to the users or reducing the number of round trips per screen would have more. The only endpoint where server time is significant is login, by design.
+
+In the future, we plan to extend this study with client-side performance metrics (startup time, CPU, memory) for equivalent screens across both clients, following the benchmark methodology of Wahlandt and Brännholm~\cite{wahlandt2024}, and to repeat the load test from multiple locations and IP addresses. Additionally, we plan to introduce a formal API contract (OpenAPI/Swagger) between the backend and both clients, and measure its impact on the number of client-backend integration conflicts.
+
+\section*{Acknowledgment}
+The author would like to thank the Universidad Nacional de Costa Rica, Escuela de Informática, for the academic context in which this work was developed.
+
+\begin{thebibliography}{17}
+\bibitem{ahmad2018} A. Ahmad, K. Li, C. Feng, S. M. Asim, A. Yousif and S. Ge, ``An Empirical Study of Investigating Mobile Applications Development Challenges,'' \emph{IEEE Access}, vol.~6, pp.~17462--17481, 2018.
+\bibitem{motshegwe2025} B. M. Motshegwe, ``Mobile Application Development: A Comparative Analysis of Native (Kotlin/Swift) versus Cross-Platform (Flutter/React Native) Frameworks,'' Dept. of Computer Science, University of Botswana, Gaborone, Botswana, 2025.
+\bibitem{aprilina2025} A. Aprilina and A. D. Kalifia, ``Online Catering Booking Application Based on Web-Based and Mobile Budget,'' \emph{Bit-Tech (Binary Digital Technology)}, vol.~8, no.~2, pp.~231--247, Dec. 2025.
+\bibitem{basili1992} V. R. Basili, ``Software modeling and measurement: the goal/question/metric paradigm,'' University of Maryland, College Park, MD, USA, Tech. Rep. CS-TR-2956, 1992.
+\bibitem{wahlandt2024} L. Wahlandt and A. Brännholm, ``A Comparative Analysis of Jetpack Compose and XML Views,'' Bachelor Degree Project, University of Skövde, Spring 2024.
+\bibitem{oumaziz2017} M. A. Oumaziz, A. Belkhir, T. Vacher, E. Beaudry, X. Blanc, J.-R. Falleri and N. Moha, ``Empirical Study on REST APIs Usage in Android Mobile Applications,'' in \emph{Proc. ICSOC 2017}, LNCS vol.~10601, pp.~614--622, 2017.
+\bibitem{severance2015} C. Severance, ``Roy T. Fielding: Understanding the REST Style,'' \emph{Computer}, vol.~48, no.~6, pp.~10--11, Jun. 2015.
+\bibitem{vijaywargi2024} A. Vijaywargi and U. K. Boddapati, ``Architectural Patterns in Android Development: Comparing MVP, MVVM, and MVI,'' \emph{International Journal for Research in Applied Science \& Engineering Technology}, vol.~12, no.~IV, Apr. 2024.
+\bibitem{ibraimi2025} A. Ibraimi, A. Memeti and F. Idrizi, ``MVC vs MVVM vs MVP: Which Architectural Pattern Suits Modern Applications Best?'' \emph{Journal of Natural Sciences and Mathematics of UT}, vol.~10, no.~19--20, pp.~306--311, 2025.
+\bibitem{crha2021} J. Crha, ``Comparison of Technologies for Multiplatform Mobile Applications Development,'' Master's Thesis, Masaryk University, Faculty of Informatics, Brno, 2021.
+\bibitem{fowler2002} M. Fowler, \emph{Patterns of Enterprise Application Architecture}. Boston, MA, USA: Addison-Wesley, 2002.
+\bibitem{gamma1994} E. Gamma, R. Helm, R. Johnson and J. Vlissides, \emph{Design Patterns: Elements of Reusable Object-Oriented Software}. Reading, MA, USA: Addison-Wesley, 1994.
+\bibitem{schmidt2000} D. Schmidt, M. Stal, H. Rohnert and F. Buschmann, \emph{Pattern-Oriented Software Architecture, Volume 2: Patterns for Concurrent and Networked Objects}. Chichester, UK: John Wiley \& Sons, 2000.
+\bibitem{rfc7519} M. Jones, J. Bradley and N. Sakimura, ``JSON Web Token (JWT),'' IETF, RFC 7519, May 2015.
+\bibitem{dean2013} J. Dean and L. A. Barroso, ``The Tail at Scale,'' \emph{Communications of the ACM}, vol.~56, no.~2, pp.~74--80, Feb. 2013.
+\bibitem{rfc8446} E. Rescorla, ``The Transport Layer Security (TLS) Protocol Version 1.3,'' IETF, RFC 8446, Aug. 2018.
+\bibitem{provos1999} N. Provos and D. Mazières, ``A Future-Adaptable Password Scheme,'' in \emph{Proc. 1999 USENIX Annual Technical Conference, FREENIX Track}, Monterey, CA, USA, 1999, pp.~81--91.
+\end{thebibliography}
+
+\end{document}
