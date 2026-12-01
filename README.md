@@ -13,7 +13,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 
-**[Probala en línea](https://cletaeats.duckdns.org)** · **[Descargá la app Android](https://github.com/MementoMoriX29/cletaeats/releases/latest)**
+**[Probala en línea](https://cletaeats.duckdns.org)** · **[Descargá la app Android](https://github.com/MementoMoriX29/cletaeats/releases/latest)** · **[Leé el paper (PDF)](docs/paper/cletaeats_paper.pdf)**
 
 </div>
 
@@ -175,6 +175,6 @@ Cubren el pedido completo de punta a punta, dos repartidores aceptando el mismo 
 
 ## Contexto académico
 
-Proyecto del curso EIF-411 de la Universidad Nacional de Costa Rica (2026), desarrollado en equipo. La primera versión incluyó un paper en formato IEEE que compara la complejidad de implementar el mismo cliente en React y en Kotlin/Jetpack Compose sobre un backend compartido; sus métricas y conflictos están en [`docs/`](docs).
+Proyecto del curso EIF-411 de la Universidad Nacional de Costa Rica (2026). Lo acompaña un [paper en formato IEEE](docs/paper/cletaeats_paper.pdf) ([LaTeX](docs/paper/cletaeats_paper.tex)) que compara la complejidad de implementar el mismo cliente en React y en Kotlin/Jetpack Compose sobre un backend compartido, documenta los conflictos de integración y mide el rendimiento de esta versión en producción; las métricas, los conflictos y las [mediciones de rendimiento](docs/paper/rendimiento/resultados.md) están en [`docs/`](docs).
 
 Esta es la versión 2: rediseña el producto para que funcione como una app de delivery real (un solo inicio de sesión, restaurantes que reciben pedidos, repartidores que eligen sus entregas, precios calculados por el servidor, pagos y soporte).
