@@ -38,6 +38,13 @@ export function LocationPicker({ value, onChange, className = 'h-64', emptyHint 
   const [locating, setLocating] = useState(false);
   const [centerOn, setCenterOn] = useState<Point | null>(null);
 
+  // En iPhone y iPad el permiso se cambia en Ajustes, no en la barra de direcciones
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const BLOCKED_MESSAGE = isApple
+    ? 'La ubicación está bloqueada. Activala en Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari, o marcá el punto en el mapa.'
+    : 'El navegador tiene bloqueada la ubicación para este sitio. Activala en el candado de la barra de direcciones o marcá el punto en el mapa.';
+
   const useMyLocation = async () => {
     if (!navigator.geolocation) {
       toast.error('Tu navegador no permite obtener la ubicación. Marcala en el mapa.');
@@ -47,7 +54,7 @@ export function LocationPicker({ value, onChange, className = 'h-64', emptyHint 
     try {
       const status = await navigator.permissions?.query({ name: 'geolocation' });
       if (status?.state === 'denied') {
-        toast.error('El navegador tiene bloqueada la ubicación para este sitio. Activala en el candado de la barra de direcciones o marcá el punto en el mapa.', { duration: 6000 });
+        toast.error(BLOCKED_MESSAGE, { duration: 7000 });
         return;
       }
     } catch {

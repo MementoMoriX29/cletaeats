@@ -8,7 +8,7 @@ import { errorBody, errorCode, errorMessage, post } from '../../lib/api';
 import { km, money } from '../../lib/format';
 import { DEMO, DEMO_CARD } from '../../lib/demo';
 import {
-  CardDeclinedError, detectBrand, digitsOnly, formatCardNumber, formatExpiry, tokenizeCard, validateCard, type CardInput,
+  CardDeclinedError, cvcLength, detectBrand, digitsOnly, formatCardNumber, formatExpiry, tokenizeCard, validateCard, type CardInput,
 } from '../../lib/gateway';
 import type { Order, PaymentMethod, Quote } from '../../lib/types';
 import { useCart } from '../../context/CartContext';
@@ -254,8 +254,8 @@ export default function Checkout() {
                         onChange={(e) => setCardField('expiry', formatExpiry(e.target.value))} />}
                     </Field>
                     <Field label="Código de seguridad" error={cardErrors.cvc}>
-                      {(props) => <Input {...props} inputMode="numeric" autoComplete={ccAutoComplete('cc-csc')} placeholder={cardBrand === 'amex' ? '4 dígitos' : '3 dígitos'}
-                        value={card.cvc} onChange={(e) => setCardField('cvc', digitsOnly(e.target.value).slice(0, 4))} />}
+                      {(props) => <Input {...props} inputMode="numeric" autoComplete={ccAutoComplete('cc-csc')} placeholder={`${cvcLength(cardBrand)} dígitos`}
+                        value={card.cvc} onChange={(e) => setCardField('cvc', digitsOnly(e.target.value).slice(0, cvcLength(cardBrand)))} />}
                     </Field>
                   </div>
                   <Field label="Nombre en la tarjeta" error={cardErrors.name}>

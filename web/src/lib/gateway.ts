@@ -24,6 +24,9 @@ export const detectBrand = (digits: string): CardBrand | null => {
 // (El estándar admite hasta 19, pero las tarjetas que se usan aquí son de 15 o 16; el campo no deja escribir de más.)
 export const cardLength = (brand: CardBrand | null) => (brand === 'amex' ? 15 : 16);
 
+// Código de seguridad: 4 dígitos en American Express (al frente de la tarjeta); 3 en Visa y Mastercard.
+export const cvcLength = (brand: CardBrand | null) => (brand === 'amex' ? 4 : 3);
+
 // Algoritmo de Luhn: detecta errores de digitación
 const passesLuhn = (digits: string) => {
   let sum = 0;
@@ -65,7 +68,7 @@ export const validateCard = (card: CardInput, now = new Date()) => {
   if (!month || month > 12 || !year) errors.expiry = 'Usá el formato MM/AA';
   else if (endOfMonth <= now) errors.expiry = 'La tarjeta está vencida';
 
-  if (!new RegExp(`^\\d{${brand === 'amex' ? 4 : 3}}$`).test(card.cvc)) errors.cvc = 'Revisá el código de seguridad';
+  if (!new RegExp(`^\\d{${cvcLength(brand)}}$`).test(card.cvc)) errors.cvc = 'Revisá el código de seguridad';
   if (card.name.trim().length < 3) errors.name = 'Escribí el nombre como aparece en la tarjeta';
   return errors;
 };
