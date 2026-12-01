@@ -17,7 +17,7 @@
 
 </div>
 
-> **EN ·** Food-delivery platform modeled on how apps like Uber Eats work: one login for every role, a public catalog with delivery fee and ETA per address, server-side pricing (road distance, delivery fee, service fee, VAT included, tip), restaurants that accept or reject orders live, couriers who claim nearby orders (first come, first served, enforced with row locks in MySQL), live tracking over authenticated Socket.IO, simulated card / SINPE Móvil / cash payments, ratings, incident reports and a support console. React + TypeScript web app and a Node.js/Express API on MySQL 8 stored procedures, covered by 75 integration tests that run against a real MySQL in CI.
+> **EN ·** Food-delivery platform modeled on how apps like Uber Eats work: one login for every role, a public catalog with delivery fee and ETA per address, server-side pricing (road distance, delivery fee, service fee, VAT included, tip), restaurants that accept or reject orders live, couriers who claim nearby orders (first come, first served, enforced with row locks in MySQL), live tracking over authenticated Socket.IO, simulated card / SINPE Móvil / cash payments, ratings, incident reports and a support console. React + TypeScript web app and a Node.js/Express API on MySQL 8 stored procedures, covered by 87 integration tests that run against a real MySQL in CI.
 
 <table>
 <tr>

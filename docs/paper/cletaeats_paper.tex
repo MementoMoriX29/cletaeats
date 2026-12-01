@@ -50,7 +50,7 @@ This study seeks to answer the following research questions:
 \section{Theoretical Framework}\label{sec:framework}
 
 \subsection{REST Architecture}
-Representational State Transfer (REST) is an architectural style for distributed hypermedia systems introduced by Fielding~\cite{severance2015}. RESTful systems adhere to constraints of which the most relevant are client-server separation, statelessness, and a uniform interface based on standardized URIs and HTTP methods. The CletaEats backend exposes 34 REST endpoints consumed by both clients.
+Representational State Transfer (REST) is an architectural style for distributed hypermedia systems introduced by Fielding~\cite{severance2015}. RESTful systems adhere to constraints of which the most relevant are client-server separation, statelessness, and a uniform interface based on standardized URIs and HTTP methods. The CletaEats backend exposes 34 operational REST endpoints shared by both clients, plus 12 admin-only reporting endpoints.
 
 \subsection{Layered Architecture}
 Layered architecture organizes a system into horizontal layers with unidirectional dependencies~\cite{fowler2002}. The CletaEats backend applies five layers: data, data access (DAO), model, business logic (service), and control (routes). The Android client adopts an equivalent separation through data, domain, and presentation packages.
@@ -109,9 +109,9 @@ Web & TypeScript 5.7 + React 19 & 48 .ts/.tsx & 5,582\\
 \end{tabular}
 \end{table}
 
-The backend exposes 34 REST endpoints consumed by both clients. The Android client consumes 23 endpoints; the web client consumes 40 endpoints (including admin-exclusive reporting endpoints).
+The backend exposes 34 operational REST endpoints shared by both clients and 12 admin-only reporting endpoints under \texttt{/api/reports}. The Android client consumes 23 endpoints; the web client consumes 40, a figure higher than the 34 operational endpoints because it includes the reporting endpoints that only the administration panel uses.
 
-RQ-1 to RQ-3 analyze the system as it was built during the semester. RQ-4 analyzes the second version of the system (v2.0.0), a redesign by the same developer that keeps the architecture under study---a native Android client and a React web client consuming a shared Express.js/MySQL REST backend with Socket.IO for real-time updates---and that was deployed to a public cloud after the course.
+RQ-1 to RQ-3 analyze the system as it was built during the semester. RQ-4 analyzes the second version of the system (v2.0.0), a redesign by the same developer that keeps the architecture under study---a native Android client and a React web client consuming a shared Express.js/MySQL REST backend with Socket.IO for real-time updates---and that was deployed to a public cloud after the course. Between both versions, the decisions analyzed in RQ-1 to RQ-3 remained stable: Express.js with MySQL stored procedures, JWT authentication, Socket.IO for real-time updates, Retrofit and Room on Android, and Axios on the web. The redesign rewrote the business logic and the interfaces, expanded the API to 65 endpoints backed by 68 stored procedures, removed the Firestore persistence mode of the Android client, and replaced the managed Railway deployment with a self-managed Docker deployment behind Caddy.
 
 \subsection{Measurement Instruments}
 The study measures four categories of data, one per research question:
@@ -173,8 +173,9 @@ Source files & 32 .js & 88 .kt & 48 .ts/.tsx\\
 Total LOC & 1,037 & 11,278 & 5,582\\
 Dependencies & 8 & 32 & 26\\
 Design patterns & 5 & 11 & 7\\
-Endpoints & 34 exposed & 23 consumed & 40 consumed\\
+Endpoints & 34 + 12$^{*}$ exposed & 23 consumed & 40 consumed\\
 \hline
+\multicolumn{4}{l}{\footnotesize $^{*}$Operational endpoints plus admin-only reporting endpoints.}\\
 \end{tabular}
 \end{table}
 
@@ -287,7 +288,14 @@ Login is the exception: bcrypt hashing with a cost factor of 12 takes about 96~m
 
 Table~\ref{tab:load} shows the load test. No request failed at any concurrency level in either run. Measured in isolation, the server processed between 348 and 427 requests per second on its most frequently used endpoint, with a 95th percentile of 264~ms at 100 simultaneous requests; this is a conservative estimate, because in run B the load generator competed with the API and MySQL for the same two cores. From the client, throughput peaked at 136 requests per second with 50 simultaneous requests and dropped to 80 with 100, while the tail latency exceeded one second. Since the server was not saturated at those levels, the bottleneck in run A was on the client side: every additional simultaneous connection requires its own TLS handshake over the same residential Wi-Fi link.
 
-These results have limitations: they come from a single client location and network, a single day, a demonstration data set, and a load generator with a single IP address, so the rate limit of 300 requests per minute per address restricted the duration of each load phase rather than the total capacity available to many users.
+\subsection{Threats to Validity}
+\emph{Internal validity.} A single developer wrote the three repositories. This removes communication problems between teams from the conflict log, but the conflicts, the code style, and therefore the LOC reflect the experience and habits of one person. The conflict logs were written by the same developer who resolved the conflicts, so some minor issues may not have been recorded.
+
+\emph{Construct validity.} LOC measures size rather than cognitive complexity, and it is sensitive to formatting conventions that differ between Kotlin and TypeScript. Pattern identification depends on the structural definitions adopted, although each occurrence was tied to a specific file and line.
+
+\emph{External validity.} The study is a single case of a student project in one region, so its results cannot be generalized to professional teams or other domains without further studies. RQ-4 evaluates the redesigned version of the system rather than the semester version.
+
+\emph{Conclusion validity.} No statistical tests were applied, and some samples are small, such as the five login measurements. The RQ-4 results come from a single client location and network, a single day, a demonstration data set, and a load generator with a single IP address; therefore, the rate limit of 300 requests per minute per address restricted the duration of each load phase rather than the total capacity available to many users.
 
 \section{Conclusions and Future Work}\label{sec:conclusions}
 In this study, we analyzed the development process of CletaEats, a multiplatform delivery application built simultaneously with a native Android client (Kotlin/Jetpack Compose), a React web client (TypeScript/Vite), and a shared REST backend (Express.js/MySQL), by a single student developer at Universidad Nacional de Costa Rica.
